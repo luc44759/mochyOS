@@ -173,7 +173,6 @@
     <string name="lib_folder_sd_card">SD card</string>
     <string name="lib_folder_other_files">Other files</string>
     <string name="lib_folder_folders">Folders</string>
-    <string name="lib_folder_search">Search %1$s</string>
     <string name="lib_folder_subtitle">%1$s · %2$s</string>
     <plurals name="lib_folder_count">
         <item quantity="one">%d folder</item>
