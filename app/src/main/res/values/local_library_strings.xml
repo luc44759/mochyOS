@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- strings for the local-only library: asking to read the phone's music, the automatic scan and the folders section -->
+<resources>
+    <string name="onb_music_access_title">Your music, on this phone</string>
+    <string name="onb_music_access_subtitle">Mochy plays the songs already on your phone. Let it read your music and your library fills in by itself.</string>
+    <string name="onb_music_access_granted">All set. Mochy will find your songs and keep your library up to date as files are added, moved or removed.</string>
+    <string name="onb_music_access_allow">Allow access</string>
+
+    <string name="lib_access_title">Mochy needs access to your music</string>
+    <string name="lib_access_subtitle">Allow Mochy to read the audio on this phone so it can find your songs and keep your library current.</string>
+    <string name="lib_access_allow">Allow access</string>
+    <string name="lib_access_open_settings">Open settings</string>
+    <string name="lib_access_denied">Access was turned off. You can allow it again in this app\'s settings.</string>
+    <string name="lib_scanning">Looking for music on this phone…</string>
+    <string name="lib_no_music_found">No music found on this phone yet. Songs you add will show up here by themselves.</string>
+
+    <string name="lib_folders">Folders</string>
+    <string name="lib_folders_subtitle">Every folder with music in it</string>
+    <string name="lib_folders_search">Search folders</string>
+    <string name="lib_folder_search">Search this folder</string>
+</resources>
