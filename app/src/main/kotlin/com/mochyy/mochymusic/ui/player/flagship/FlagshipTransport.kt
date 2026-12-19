@@ -130,7 +130,7 @@ fun FlagshipTransportRow(
                         onClick = playerConnection::seekToPrevious,
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "0.5×", holdPulseMs = 900L,
+                        holdLabel = "«", holdPulseMs = 900L,
                         description = stringResource(R.string.flagship_previous),
                         touch = threeTouch,
                     )
@@ -144,7 +144,7 @@ fun FlagshipTransportRow(
                         onClick = playerConnection::seekToNext,
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "2×", holdPulseMs = 420L,
+                        holdLabel = "»", holdPulseMs = 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = threeTouch,
                     )
@@ -180,7 +180,7 @@ fun FlagshipTransportRow(
                         onClick = playerConnection::seekToPrevious,
                         onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "0.5×", holdPulseMs = 900L,
+                        holdLabel = "«", holdPulseMs = 900L,
                         description = stringResource(R.string.flagship_previous),
                         touch = fiveSkipTouch,
                     )
@@ -195,7 +195,7 @@ fun FlagshipTransportRow(
                         onClick = playerConnection::seekToNext,
                         onHoldStart = { holdSpeed.start(HoldFastFactor) },
                         onHoldEnd = holdSpeed::end,
-                        holdLabel = "2×", holdPulseMs = 420L,
+                        holdLabel = "»", holdPulseMs = 420L,
                         description = stringResource(R.string.flagship_next),
                         touch = fiveSkipTouch,
                     )

@@ -447,10 +447,7 @@ fun NavGraphBuilder.navigationBuilder(
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val useDarkTheme = ForceDarkTheme
         CompositionLocalProvider(LocalNavAnimatedContentScope provides this) {
-            com.mochyy.mochymusic.ui.screens.library.LibraryHomeScreen(
-                navController = navController,
-                pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme },
-            )
+            com.mochyy.mochymusic.ui.screens.library.SimpleLibraryScreen(navController = navController)
         }
     }
 
@@ -564,13 +561,8 @@ fun NavGraphBuilder.navigationBuilder(
             }
         },
     ) {
-        // on a wide screen the list itself stays at the left (MainActivity), so this side waits for a pick
-        if (com.mochyy.mochymusic.ui.utils.isWideLayout()) {
-            com.mochyy.mochymusic.ui.screens.settings.SettingsPanePlaceholder()
-        } else {
-            CompositionLocalProvider(LocalNavAnimatedContentScope provides this) {
-                com.mochyy.mochymusic.ui.screens.settings.MochySettingsScreen(navController = navController)
-            }
+        CompositionLocalProvider(LocalNavAnimatedContentScope provides this) {
+            com.mochyy.mochymusic.ui.screens.settings.SimpleSettingsScreen(navController = navController)
         }
     }
 

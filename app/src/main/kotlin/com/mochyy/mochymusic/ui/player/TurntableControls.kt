@@ -187,7 +187,7 @@ fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = n
                 iconSize = 24.dp,
                 onHoldStart = { holdSpeed.start(HoldSlowFactor) },
                 onHoldEnd = holdSpeed::end,
-                holdLabel = "0.5×",
+                holdLabel = "«",
                 holdPulseMs = 900L,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -221,7 +221,7 @@ fun TurntablePills(modifier: Modifier = Modifier, likeBurst: LikeBurstState? = n
                 iconSize = 24.dp,
                 onHoldStart = { holdSpeed.start(HoldFastFactor) },
                 onHoldEnd = holdSpeed::end,
-                holdLabel = "2×",
+                holdLabel = "»",
                 holdPulseMs = 420L,
                 modifier = Modifier.fillMaxSize(),
             )

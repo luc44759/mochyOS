@@ -93,20 +93,33 @@ internal const val HoldSlowFactor = 0.5f
 
 // temporary speed while a skip button is held, relative to the speed the user set and keeping their pitch, and always put back exactly as it was on release
 internal class HoldSpeed(private val player: androidx.media3.exoplayer.ExoPlayer) {
-    private var saved: androidx.media3.common.PlaybackParameters? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var task: Runnable? = null
 
+    // held next seeks forward and held previous backward, faster after two seconds
     fun start(factor: Float) {
-        val base = saved ?: player.playbackParameters.also { saved = it }
-        player.playbackParameters = androidx.media3.common.PlaybackParameters(
-            (base.speed * factor).coerceIn(0.25f, 4f),
-            base.pitch,
-        )
+        end()
+        val direction = if (factor > 1f) 1 else -1
+        var ticks = 0
+        val seek = object : Runnable {
+            override fun run() {
+                if (!player.isCurrentMediaItemSeekable) return
+                val step = if (ticks++ < 8) 3_000L else 8_000L
+                var target = (player.currentPosition + direction * step).coerceAtLeast(0L)
+                val duration = player.duration
+                // stops short of the end, so holding never runs on into the next song
+                if (duration > 0) target = target.coerceAtMost((duration - 1_000L).coerceAtLeast(0L))
+                player.seekTo(target)
+                handler.postDelayed(this, 250L)
+            }
+        }
+        task = seek
+        seek.run()
     }
 
     fun end() {
-        val base = saved ?: return
-        saved = null
-        player.playbackParameters = base
+        task?.let { handler.removeCallbacks(it) }
+        task = null
     }
 }
 
@@ -190,7 +203,7 @@ fun PlayerTransportRow(
                 iconSize = iconSize,
                 onHoldStart = hold.onPreviousHoldStart,
                 onHoldEnd = hold.onHoldEnd,
-                holdLabel = "0.5\u00D7",
+                holdLabel = "«",
                 holdPulseMs = 900L,
                 flagshipGlyph = flagshipGlyph,
                 modifier = Modifier.size(buttonSize)
@@ -221,7 +234,7 @@ fun PlayerTransportRow(
                 iconSize = iconSize,
                 onHoldStart = hold.onNextHoldStart,
                 onHoldEnd = hold.onHoldEnd,
-                holdLabel = "2\u00D7",
+                holdLabel = "»",
                 holdPulseMs = 420L,
                 flagshipGlyph = flagshipGlyph,
                 modifier = Modifier.size(buttonSize)

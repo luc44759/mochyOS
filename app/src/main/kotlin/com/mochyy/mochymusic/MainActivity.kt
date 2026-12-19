@@ -593,7 +593,7 @@ class MainActivity : ComponentActivity() {
 
                 // the intro flies the splash mark into Home's logo, so it plays only when Home is first
                 val launchIntro = remember {
-                    val plays = introRequested && !lookStartup && (tabOpenedFromShortcut ?: defaultOpenTab) == NavigationTab.HOME
+                    val plays = false // the intro lands on Home, which this build does not open first
                     introPlays = plays
                     if (introRequested && !plays) LaunchGate.skip()
                     // an anime icon's splash shows the icon itself, so the intro bounces out of it; every other launch starts from the bare mark
@@ -634,7 +634,7 @@ class MainActivity : ComponentActivity() {
                     com.mochyy.mochymusic.ui.component.TabOwnership(navigationItems)
                 }
                 // a phone on its side or a tablet: the mini player and the tabs share one pill along the bottom; check actual maxWidth too so a mid-rotation frame never feeds portrait width into the wide bar
-                val wideBar = if (isWideLayout() && rootMaxWidth >= 600.dp) {
+                val wideBar = if (false && isWideLayout() && rootMaxWidth >= 600.dp) {
                     com.mochyy.mochymusic.ui.component.rememberWideBar(rootMaxWidth, rootMaxHeight, navigationItems.size)
                 } else null
                 // a look can bring its own pill, slimmer or wider than mochy's, and everything that leaves room for the mini player follows it
@@ -648,8 +648,8 @@ class MainActivity : ComponentActivity() {
                 val phoneMiniHeight = moduleMiniPill?.height ?: MiniPlayerHeight
 
                 // the row the tabs take along the bottom: the wide bar's shrinks with a short screen
-                val navRowHeight = wideBar?.rowHeight ?: NavigationBarHeight
-                val navPadding = if (slimNav && wideBar == null) SlimNavBarHeight else navRowHeight
+                val navRowHeight = wideBar?.rowHeight ?: 0.dp
+                val navPadding = navRowHeight
 
                 val playerBottomSheetState = rememberBottomSheetState(
                     dismissedBound = 0.dp,
@@ -1093,19 +1093,6 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 val currentModulePage = navEntry?.takeIf { it.destination.route == com.mochyy.mochymusic.ui.screens.settings.modules.ModulePageRoutePattern }
                                                     ?.arguments?.let { "${it.getString("id")}/${it.getString("page")}" }
-                                                AppNavigationBar(
-                                                    navigationItems = navigationItems,
-                                                    currentRoute = currentRoute,
-                                                    selectedTabRoute = selectedTabRoute,
-                                                    onItemClick = onNavItemClick,
-                                                    pureBlack = pureBlack,
-                                                    slimNav = slimNav,
-                                                    onSearchDoubleTap = onSearchDoubleTap,
-                                                    currentPage = currentModulePage,
-                                                    onOpenRoute = onOpenRoute,
-                                                    obscured = chromeObscured,
-                                                    modifier = barMotion,
-                                                )
                                             }
                                         }
                                         }
@@ -1229,11 +1216,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     NavHost(
                                         navController = navController,
-                                        startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                            NavigationTab.HOME -> Screens.Home
-                                            NavigationTab.SEARCH -> Screens.Search
-                                            else -> Screens.Home
-                                        }.route,
+                                        startDestination = Screens.Library.route,
 
                                         // each page slides by the tab it belongs to not its own route, so an album open in the library moves like the library when you switch tabs
                                         enterTransition = {
