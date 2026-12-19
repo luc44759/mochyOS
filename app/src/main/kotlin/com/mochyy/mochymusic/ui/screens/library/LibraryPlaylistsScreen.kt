@@ -35,10 +35,8 @@ fun LibraryPlaylistsScreen(
     }
     val viewModel: LibraryHomeViewModel = hiltViewModel()
     val all by (shelf?.let(viewModel::shelf)?.playlists ?: viewModel.playlists).collectAsStateWithLifecycle()
-    val playlistSources by viewModel.playlistSources.collectAsState()
-    val playlists = remember(all, playlistSources, source) {
-        if (source == null) all else all.filter { playlistSources[it.id] == source }
-    }
+    // playlists no longer come from other services, so there is nothing to filter by
+    val playlists = all
     val menuState = LocalMenuState.current
     val coroutineScope = rememberCoroutineScope()
     val resources = LocalContext.current.resources

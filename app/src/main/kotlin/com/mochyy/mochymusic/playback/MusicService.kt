@@ -1021,8 +1021,6 @@ class MusicService :
         upgradedStreams.keys.retainAll(keepIds)
         upgradeMissedAt.keys.retainAll(keepIds)
         currentMediaIdRetryCount.keys.retainAll(keepIds)
-        if (artistPhotos.size > 64) artistPhotos.clear()
-        if (artistPhotoAsked.size > 128) artistPhotoAsked.clear()
         if (usedInfiniteSeeds.size > 64) usedInfiniteSeeds.clear()
         if (failedInfiniteSeeds.size > 64) failedInfiniteSeeds.clear()
         streamFacts.update { all -> all.filterKeys { it in keepIds } }

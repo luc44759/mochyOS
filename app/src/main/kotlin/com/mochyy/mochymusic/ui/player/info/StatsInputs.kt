@@ -50,8 +50,8 @@ internal fun rememberStatsInput(service: MusicService, mediaId: String, duration
     val devices by service.audioOutputs.devices.collectAsState()
     val mixer by service.audioOutputs.mixer.collectAsState()
     val volume by service.playerVolume.collectAsState()
-    val castName by remember { service.castConnectionHandler?.castDeviceName ?: MutableStateFlow(null) }.collectAsState()
-    val casting by remember { service.castConnectionHandler?.isCasting ?: MutableStateFlow(false) }.collectAsState()
+    val castName: String? = null
+    val casting = false
     val eq by service.audioLab.eq.collectAsState()
     val reverb by service.audioLab.reverb.collectAsState()
     val loudness by service.audioLab.loudness.collectAsState()

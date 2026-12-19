@@ -31,7 +31,6 @@ fun streamCardsNow(context: Context, service: MusicService, mediaId: String, dur
         CrossmixMode.AUTO_CROSSFADE, CrossmixMode.MANUAL_CROSSFADE -> context.getString(R.string.pc_stat_crossfade)
         else -> null
     }
-    val cast = service.castConnectionHandler
     val input = StatsInput(
         mediaId = mediaId,
         details = details,
@@ -45,7 +44,7 @@ fun streamCardsNow(context: Context, service: MusicService, mediaId: String, dur
         device = service.audioOutputs.devices.value.firstOrNull { it.isActive },
         mixer = service.audioOutputs.mixer.value,
         systemMixerRate = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull(),
-        castingTo = cast?.castDeviceName?.value?.takeIf { cast.isCasting.value },
+        castingTo = null,
         effects = EffectsSnapshot(
             equalizerBands = eq.nodes.size.takeIf { eq.enabled },
             spatial = spatial.enabled,

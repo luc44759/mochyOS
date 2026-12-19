@@ -306,9 +306,9 @@ private fun speakersWidth(heightPx: Float): Float = (QuietSpeakerWidth + LoudSpe
 private fun OutputPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val service = LocalPlayerConnection.current?.service
     val devices by remember(service) { service?.audioOutputs?.devices ?: MutableStateFlow(emptyList()) }.collectAsState()
-    val cast = service?.castConnectionHandler
-    val isCasting by remember(cast) { cast?.isCasting ?: MutableStateFlow(false) }.collectAsState()
-    val castingTo by remember(cast) { cast?.castDeviceName ?: MutableStateFlow(null) }.collectAsState()
+    // casting is not part of this build
+    val isCasting = false
+    val castingTo: String? = null
     val active = devices.firstOrNull { it.isActive }
 
     val label = when {

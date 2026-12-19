@@ -53,7 +53,6 @@ internal fun ModuleServers(id: String, viewModel: ModulesViewModel) {
     PageSectionTitle(stringResource(R.string.module_servers), stringResource(R.string.module_servers_body))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         servers.forEach { server -> ServerRow(server) { viewModel.removeServer(id, server.url) } }
-        PillButton(stringResource(R.string.module_server_add), icon = R.drawable.add) { overlay.showAddServerSheet(id, viewModel) }
     }
 }
 

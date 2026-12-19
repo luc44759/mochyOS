@@ -123,7 +123,7 @@ fun ModuleScreen(navController: NavController, id: String, viewModel: ModulesVie
                         }
                     }
                     // a service that syncs the library asks about other platforms' imports before it's switched on
-                    if (turningOn) guardImports(id, entry.module.info.name, ::switch) else switch()
+                    switch()
                 }
                 Spacer(Modifier.height(10.dp))
                 UsedInCard(id) { slot -> navController.navigate(com.mochyy.mochymusic.ui.screens.settings.appmanager.appManagerRoute(slot)) }
