@@ -447,7 +447,10 @@ fun NavGraphBuilder.navigationBuilder(
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val useDarkTheme = ForceDarkTheme
         CompositionLocalProvider(LocalNavAnimatedContentScope provides this) {
-            com.mochyy.mochymusic.ui.screens.library.SimpleLibraryScreen(navController = navController)
+            com.mochyy.mochymusic.ui.screens.library.LibraryHomeScreen(
+                navController = navController,
+                pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme },
+            )
         }
     }
 

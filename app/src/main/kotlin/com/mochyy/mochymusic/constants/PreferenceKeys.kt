@@ -1523,3 +1523,6 @@ val FontCustomizerConfigKey = stringPreferencesKey("fontCustomizerConfig")
 
 // true = redesigned grid settings layout (default), false = classic list layout
 val SettingsGridViewKey = booleanPreferencesKey("settingsGridView")
+
+/** the picked wallpaper as "file path|time picked", blank for none */
+val WallpaperKey = stringPreferencesKey("wallpaper")

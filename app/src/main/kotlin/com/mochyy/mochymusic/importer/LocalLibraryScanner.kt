@@ -128,6 +128,8 @@ class LocalLibraryScanner @Inject constructor(
                 // removable cards have their own volume uris
                 context.contentResolver.registerContentObserver(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), true, watcher)
             }
+            // playlist files live in the files collection, not the audio one
+            context.contentResolver.registerContentObserver(MediaStore.Files.getContentUri("external"), true, watcher)
             observer = watcher
         }.onFailure { Timber.w(it, "Couldn't watch the media library") }
     }
@@ -164,6 +166,8 @@ class LocalLibraryScanner @Inject constructor(
             Timber.w(e, "Scanning the phone's music failed")
         } finally {
             _state.update { it.copy(scanning = false, scannedOnce = true) }
+            // the phone's .m3u playlists come in with the music
+            runCatching { M3uSync.sync(context, database) }.onFailure { Timber.w(it, "Playlist scan failed") }
         }
     }
 

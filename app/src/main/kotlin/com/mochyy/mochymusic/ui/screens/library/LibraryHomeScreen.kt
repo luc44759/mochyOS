@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.screens.library
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.items
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -77,6 +79,7 @@ fun LibraryHomeScreen(
     val artists by viewModel.artists.collectAsState()
     val albums by viewModel.albums.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
+    val playlistScope = androidx.compose.runtime.rememberCoroutineScope()
     val folders by viewModel.localFolders.collectAsState()
     val scan by viewModel.scanState.collectAsState()
     val localImports by viewModel.localImports.collectAsState()
@@ -230,6 +233,37 @@ fun LibraryHomeScreen(
                     ),
                 )
                 Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            // the playlists themselves, so they are on this page and not behind a card
+            if (playlists.isNotEmpty()) {
+                item(key = "home_playlists_title") {
+                    Text(
+                        text = stringResource(R.string.playlists),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth().padding(start = SearchHorizontalPadding, end = SearchHorizontalPadding, top = 14.dp, bottom = 6.dp),
+                    )
+                }
+                items(playlists, key = { "home_playlist_${it.id}" }) { playlist ->
+                    LibraryListRow(
+                        title = playlist.playlist.name,
+                        subtitle = androidx.compose.ui.res.pluralStringResource(R.plurals.lib_song_count, playlist.songCount, playlist.songCount),
+                        thumbnailUrl = playlist.thumbnails.firstOrNull(),
+                        onClick = { navController.navigate("local_playlist/${playlist.id}") },
+                        onLongClick = {
+                            menuState.show {
+                                com.mochyy.mochymusic.ui.menu.PlaylistMenu(
+                                    playlist = playlist,
+                                    coroutineScope = playlistScope,
+                                    onDismiss = menuState::dismiss,
+                                    navController = navController,
+                                )
+                            }
+                        },
+                    )
+                }
             }
 
             if (scan.scanning) {
