@@ -759,14 +759,6 @@ fun MorphingCover(
             )
     ) {
 
-        if (showWallpaperInPlayer && !alternateStyle) {
-            WallpaperLayer(
-                modifier = Modifier.graphicsLayer {
-                    alpha = progressProvider().coerceIn(0f, 1f)
-                }
-            )
-        }
-
         SheetPillGlass(
             progressProvider = progressProvider,
             endpointsPx = endpointsPx,
@@ -831,6 +823,14 @@ fun MorphingCover(
             warpTimeState = warpTimeState,
             lyricsProgressProvider = lyricsProgressProvider,
         )
+
+        if (showWallpaperInPlayer && !alternateStyle) {
+            WallpaperLayer(
+                modifier = Modifier.graphicsLayer {
+                    alpha = progressProvider().coerceIn(0f, 1f)
+                }
+            )
+        }
 
         // single-slot cache returns the same immutable shape at rest and a fresh instance whenever bounds or corners change
         val shapeCache = remember { ArtShapeCache() }
