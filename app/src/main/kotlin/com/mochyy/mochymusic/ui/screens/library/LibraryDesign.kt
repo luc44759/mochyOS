@@ -73,6 +73,9 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 /** Title + subtitle block height, for the collapsing header on Library screens. */
 val LibraryTitleBlockHeight: Dp = SearchTitleBlockHeight + 16.dp
 
+// Library controls stay translucent so the selected wallpaper remains visible beneath them.
+private val LibraryControlSurface = Color.Black.copy(alpha = 0.30f)
+
 // small shared pieces
 
 @Composable
@@ -281,7 +284,7 @@ fun LibraryCategoryCard(
         modifier = modifier
             .height(78.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(SearchColors.Tile)
+            .background(LibraryControlSurface)
             .clickable(onClick = onClick),
     ) {
         // the covers sit flush in the corner and run past the card's edge, the clip above crops them which gives the tucked in look instead of a floating thumbnail
@@ -334,7 +337,7 @@ fun LibraryWideCard(
                 coverUrl = covers.firstOrNull { it != null },
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(SearchColors.Tile)
+            .background(LibraryControlSurface)
             .clickable(onClick = onClick),
     ) {
         LibraryCoverStack(
