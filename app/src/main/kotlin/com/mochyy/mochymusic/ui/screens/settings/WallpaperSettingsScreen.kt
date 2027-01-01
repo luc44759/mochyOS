@@ -28,6 +28,7 @@ fun WallpaperSettingsScreen(navController: NavController) {
     val (wallpaper, setWallpaper) = rememberPreference(WallpaperKey, defaultValue = "")
     val (overlay, setOverlay) = rememberPreference(WallpaperOverlayAlphaKey, defaultValue = 0.45f)
     val (blur, setBlur) = rememberPreference(WallpaperBlurRadiusKey, defaultValue = 0f)
+    val (showInPlayer, setShowInPlayer) = rememberPreference(ShowWallpaperInPlayerKey, defaultValue = false)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val saved = withContext(Dispatchers.IO) {
@@ -55,6 +56,27 @@ fun WallpaperSettingsScreen(navController: NavController) {
         if (wallpaper.isNotBlank()) SettingsRow("Remove custom wallpaper") {
             File(wallpaper.substringBefore('|')).delete()
             setWallpaper("")
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = wallpaper.isNotBlank()) { setShowInPlayer(!showInPlayer) }
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Show wallpaper in Now Playing", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Use the selected wallpaper behind the expanded player, with the same blur and dark overlay.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = showInPlayer,
+                onCheckedChange = setShowInPlayer,
+                enabled = wallpaper.isNotBlank(),
+            )
         }
         Spacer(Modifier.height(22.dp))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)
