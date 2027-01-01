@@ -47,7 +47,10 @@ fun SimpleSettingsScreen(navController: NavController) {
                 val saved = withContext(Dispatchers.IO) {
                     runCatching {
                         val out = File(context.filesDir, "wallpaper_" + System.currentTimeMillis() + ".img")
-                        context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: error("The selected image could not be opened")
+                        input.use { source -> out.outputStream().use { destination -> source.copyTo(destination) } }
+                        check(out.exists() && out.length() > 0L) { "The selected image was empty" }
                         out.absolutePath
                     }.getOrNull()
                 }

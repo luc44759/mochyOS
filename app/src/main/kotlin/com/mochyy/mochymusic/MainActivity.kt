@@ -215,6 +215,7 @@ import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.get
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
+import com.mochyy.mochymusic.constants.WallpaperKey
 import com.mochyy.mochymusic.utils.reportException
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -750,6 +751,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+                val (wallpaperPath) = rememberPreference(WallpaperKey, defaultValue = "")
 
                 val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
                 val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
@@ -859,6 +861,7 @@ class MainActivity : ComponentActivity() {
                             }
                         ) {
                             Scaffold(
+                            containerColor = if (wallpaperPath.isNotBlank()) Color.Transparent else baseBg,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
                                 // read the current route only inside the top bar so route changes skip the root scaffold
@@ -915,8 +918,8 @@ class MainActivity : ComponentActivity() {
                                                 },
                                                 scrollBehavior = topAppBarScrollBehavior,
                                                 colors = TopAppBarDefaults.topAppBarColors(
-                                                    containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
-                                                    scrolledContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
+                                                    containerColor = if (wallpaperPath.isNotBlank()) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
+                                                    scrolledContainerColor = if (wallpaperPath.isNotBlank()) Color.Transparent else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
                                                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                                                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant

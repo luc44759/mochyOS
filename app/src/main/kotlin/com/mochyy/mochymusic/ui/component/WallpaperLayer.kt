@@ -31,8 +31,16 @@ fun rememberWallpaper(): ImageBitmap? {
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
-                    android.graphics.BitmapFactory.decodeFile(stored.substringBefore('|'), options)?.asImageBitmap()
+                    val path = stored.substringBefore('|')
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(path, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 2048) {
+                        sampleSize *= 2
+                    }
+                    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    android.graphics.BitmapFactory.decodeFile(path, options)?.asImageBitmap()
                 }.getOrNull()
             }
         }

@@ -3,185 +3,259 @@ package com.mochyy.mochymusic.importer
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.PlaylistEntity
 import com.mochyy.mochymusic.db.entities.PlaylistSongMap
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import java.net.URLDecoder
 import java.time.LocalDateTime
 
-/**
- * brings the phone's .m3u and .m3u8 playlist files in as playlists, with the music scan. a song in a file counts when
- * its path (absolute, or relative to the playlist file) or else its file name matches a song already in the library.
- * a playlist is rewritten when its file changes or when more of its songs have arrived, never when you only edit it.
- */
+/** Imports playlists indexed by Android's MediaStore alongside the local music library. */
 object M3uSync {
-    private val Volume = Regex("^/(storage/(emulated/\\d+|[^/]+)|sdcard|mnt/sdcard)/")
+    private val storageRoot = Regex(
+        "^/(?:storage/(?:emulated/\\d+|self/primary|[^/]+)|sdcard|mnt/sdcard)/",
+        RegexOption.IGNORE_CASE,
+    )
 
     suspend fun sync(context: Context, database: MusicDatabase) {
         val files = playlistFiles(context)
-        if (files.isEmpty()) return
-        val songIdByMedia = database.localSongsByRowIdAsc().first()
-            .mapNotNull { s -> s.song.localUri?.let { Uri.parse(it).lastPathSegment }?.let { it to s.song.id } }.toMap()
-        if (songIdByMedia.isEmpty()) return
+        if (files.isEmpty()) {
+            Timber.d("M3U sync: MediaStore returned no .m3u/.m3u8 files")
+            return
+        }
+
+        val localSongs = database.localSongsByRowIdAsc().first()
+        if (localSongs.isEmpty()) {
+            Timber.d("M3U sync: found ${files.size} playlists, but the local library is empty")
+        }
+
+        // Prefer the complete content URI (it includes the storage volume). Fall back to a row ID only
+        // when that ID is unique, since removable volumes can reuse MediaStore IDs.
+        val songByUri = HashMap<String, String>()
+        val songsByMediaId = localSongs.mapNotNull { song ->
+            val uri = song.song.localUri ?: return@mapNotNull null
+            val parsed = Uri.parse(uri)
+            songByUri[parsed.toString()] = song.id
+            parsed.lastPathSegment?.let { it to song.id }
+        }.groupBy({ it.first }, { it.second })
+
         val byPath = HashMap<String, String>()
         val byName = HashMap<String, MutableList<String>>()
-        audioFiles(context).forEach { (mediaId, path) ->
-            val songId = songIdByMedia[mediaId] ?: return@forEach
-            byPath[path] = songId
-            byName.getOrPut(path.substringAfterLast('/')) { mutableListOf() }.add(songId)
+        audioFiles(context).forEach { audio ->
+            val songId = songByUri[audio.uri] ?: songsByMediaId[audio.mediaId]?.singleOrNull() ?: return@forEach
+            byPath[audio.path] = songId
+            byName.getOrPut(audio.path.substringAfterLast('/')) { mutableListOf() }.add(songId)
         }
+
         val prefs = context.getSharedPreferences("m3u_sync", Context.MODE_PRIVATE)
-        val existing = database.playlistsByCreateDateAsc().first().map { it.id }.toSet()
-        for (file in files) {
+        files.forEach { file ->
             runCatching {
+                val entries = parse(context, file)
+                // Keep playlist order, while preventing duplicate entries from repeated paths in an M3U.
+                val songIds = entries.mapNotNull { entry -> match(entry, byPath, byName) }.distinct()
                 val state = prefs.getString(file.id, null)?.split('|')
                 val oldId = state?.getOrNull(0)
-                // a playlist you deleted stays deleted until its file changes
-                if (oldId != null && oldId !in existing && state?.getOrNull(1) == file.modified.toString()) return@runCatching
-                val songIds = parse(context, file).mapNotNull { entry -> match(entry, byPath, byName) }
-                if (songIds.isEmpty()) return@runCatching
-                val unchanged = oldId != null && oldId in existing && state?.getOrNull(1) == file.modified.toString() &&
-                    state?.getOrNull(2) == songIds.size.toString()
-                if (unchanged) return@runCatching
-                val id = if (oldId != null && oldId in existing) oldId else PlaylistEntity.generatePlaylistId()
-                database.transaction {
-                    if (id == oldId) clearPlaylist(id) else insert(PlaylistEntity(id = id, name = file.name, isLocal = true))
-                    songIds.forEachIndexed { index, songId -> insert(PlaylistSongMap(playlistId = id, songId = songId, position = index)) }
+                val previousPlaylist = oldId?.let { database.playlistEntityBlocking(it) }
+
+                // A playlist deleted by the user stays deleted until the file itself changes.
+                if (oldId != null && previousPlaylist == null && state?.getOrNull(1) == file.modified.toString()) {
+                    return@runCatching
                 }
-                prefs.edit().putString(file.id, "$id|${file.modified}|${songIds.size}").apply()
+
+                val contentSignature = (file.name + "\u0000" + songIds.joinToString("\u0000")).hashCode().toString()
+                val unchanged = previousPlaylist != null && previousPlaylist.bookmarkedAt != null &&
+                    state?.getOrNull(1) == file.modified.toString() &&
+                    state?.getOrNull(2) == contentSignature
+                if (unchanged) return@runCatching
+
+                val id = if (previousPlaylist != null) oldId!! else PlaylistEntity.generatePlaylistId()
+                database.transaction {
+                    clearPlaylist(id)
+                    val current = playlistEntity(id)
+                    if (current == null) {
+                        insert(
+                            PlaylistEntity(
+                                id = id,
+                                name = file.name,
+                                isLocal = true,
+                                bookmarkedAt = LocalDateTime.now(),
+                            ),
+                        )
+                    } else {
+                        update(
+                            current.copy(
+                                name = file.name,
+                                isLocal = true,
+                                bookmarkedAt = current.bookmarkedAt ?: LocalDateTime.now(),
+                            ),
+                        )
+                    }
+                    songIds.forEachIndexed { index, songId ->
+                        insert(PlaylistSongMap(playlistId = id, songId = songId, position = index))
+                    }
+                }
+                prefs.edit().putString(file.id, "$id|${file.modified}|$contentSignature").apply()
+                Timber.d("M3U sync: imported '${file.name}' with ${songIds.size}/${entries.size} matched tracks")
             }.onFailure { Timber.w(it, "Couldn't import ${file.name}") }
         }
     }
 
-    private class PlaylistFile(val id: String, val name: String, val folder: String, val modified: Long, val uri: Uri)
+    private data class PlaylistFile(
+        val id: String,
+        val name: String,
+        val folder: String,
+        val modified: Long,
+        val uri: Uri,
+    )
 
-    // the playlists found through the media index plus those found by reading the folders added in mochy
+    private data class AudioFile(val uri: String, val mediaId: String, val path: String)
+
+    /** Query every mounted external volume; the generic "external" volume can omit primary/SD-card rows. */
     private fun playlistFiles(context: Context): List<PlaylistFile> {
-        val out = ArrayList<PlaylistFile>(indexedPlaylistFiles(context))
-        val seen = out.map { it.folder + it.name.lowercase() }.toHashSet()
-        savedFolderPlaylistFiles(context).forEach { if (seen.add(it.folder + it.name.lowercase())) out.add(it) }
-        return out
-    }
+        val volumes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { MediaStore.getExternalVolumeNames(context).toList() }.getOrDefault(emptyList())
+                .ifEmpty { listOf(MediaStore.VOLUME_EXTERNAL) }
+        } else {
+            listOf(MediaStore.VOLUME_EXTERNAL)
+        }
+        val result = LinkedHashMap<String, PlaylistFile>()
+        val selection = "(${MediaStore.Files.FileColumns.MEDIA_TYPE} = ${MediaStore.Files.FileColumns.MEDIA_TYPE_PLAYLIST}) OR " +
+            "(${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.m3u' OR " +
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.M3U' OR " +
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.m3u8' OR " +
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE '%.M3U8')"
 
-    // android's media index can leave out .m3u8 files, so the added folders are read directly too
-    private fun savedFolderPlaylistFiles(context: Context): List<PlaylistFile> {
-        val out = ArrayList<PlaylistFile>()
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-        )
-        for (tree in LocalFolders.read(context)) {
-            val pending = ArrayDeque<String>()
-            pending += runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: continue
-            var visited = 0
-            while (pending.isNotEmpty() && visited++ < 2000) {
-                val parent = pending.removeAt(pending.lastIndex)
-                val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
-                runCatching {
-                    context.contentResolver.query(children, columns, null, null, null)?.use { c ->
-                        while (c.moveToNext()) {
-                            val docId = c.getString(0) ?: continue
-                            val name = c.getString(2) ?: continue
-                            if (c.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR) {
-                                pending += docId
-                            } else if (name.lowercase().let { it.endsWith(".m3u") || it.endsWith(".m3u8") }) {
-                                val folder = docId.substringAfter(':').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
-                                out.add(
-                                    PlaylistFile(
-                                        id = "doc:$docId",
-                                        name = name.substringBeforeLast('.'),
-                                        folder = folder.lowercase(),
-                                        modified = c.getLong(3) / 1000,
-                                        uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId),
-                                    ),
-                                )
-                            }
+        for (volume in volumes) {
+            runCatching {
+                val collection = MediaStore.Files.getContentUri(volume)
+                val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    arrayOf(
+                        MediaStore.Files.FileColumns._ID,
+                        MediaStore.Files.FileColumns.DISPLAY_NAME,
+                        MediaStore.Files.FileColumns.DATE_MODIFIED,
+                        MediaStore.Files.FileColumns.RELATIVE_PATH,
+                    )
+                } else {
+                    arrayOf(
+                        MediaStore.Files.FileColumns._ID,
+                        MediaStore.Files.FileColumns.DISPLAY_NAME,
+                        MediaStore.Files.FileColumns.DATE_MODIFIED,
+                        MediaStore.Files.FileColumns.DATA,
+                    )
+                }
+                context.contentResolver.query(collection, projection, selection, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val name = cursor.getString(1) ?: continue
+                        val lowerName = name.lowercase()
+                        if (!lowerName.endsWith(".m3u") && !lowerName.endsWith(".m3u8")) continue
+                        val rawFolder = cursor.getString(3).orEmpty()
+                        val folder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            rawFolder.replace('\\', '/').lowercase()
+                        } else {
+                            rawFolder.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+                                .replace('\\', '/').lowercase()
                         }
+                        val rowId = cursor.getLong(0)
+                        val uri = MediaStore.Files.getContentUri(volume, rowId)
+                        val modified = cursor.getLong(2)
+                        val stableId = "$volume:$rowId"
+                        result[stableId] = PlaylistFile(
+                            id = stableId,
+                            name = name.substringBeforeLast('.'),
+                            folder = folder,
+                            modified = modified,
+                            uri = uri,
+                        )
                     }
                 }
-            }
+            }.onFailure { Timber.w(it, "Couldn't query MediaStore playlists on volume $volume") }
         }
-        return out
+        return result.values.toList()
     }
 
-    private fun indexedPlaylistFiles(context: Context): List<PlaylistFile> {
-        val out = ArrayList<PlaylistFile>()
-        val collection = MediaStore.Files.getContentUri("external")
-        val projection = arrayOf(
-            MediaStore.Files.FileColumns._ID,
-            MediaStore.Files.FileColumns.DISPLAY_NAME,
-            MediaStore.Files.FileColumns.DATE_MODIFIED,
-            MediaStore.Files.FileColumns.RELATIVE_PATH,
-        )
-        val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} = ${MediaStore.Files.FileColumns.MEDIA_TYPE_PLAYLIST} OR " +
-            "LOWER(${MediaStore.Files.FileColumns.DISPLAY_NAME}) LIKE '%.m3u' OR LOWER(${MediaStore.Files.FileColumns.DISPLAY_NAME}) LIKE '%.m3u8'"
-        context.contentResolver.query(collection, projection, selection, null, null)?.use { c ->
-            while (c.moveToNext()) {
-                val name = c.getString(1) ?: continue
-                if (!name.lowercase().let { it.endsWith(".m3u") || it.endsWith(".m3u8") }) continue
-                out.add(
-                    PlaylistFile(
-                        id = c.getLong(0).toString(),
-                        name = name.substringBeforeLast('.'),
-                        folder = (c.getString(3) ?: "").lowercase(),
-                        modified = c.getLong(2),
-                        uri = MediaStore.Files.getContentUri("external", c.getLong(0)),
-                    ),
-                )
-            }
+    private fun audioFiles(context: Context): List<AudioFile> {
+        val volumes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { MediaStore.getExternalVolumeNames(context).toList() }.getOrDefault(emptyList())
+                .ifEmpty { listOf(MediaStore.VOLUME_EXTERNAL) }
+        } else {
+            listOf(MediaStore.VOLUME_EXTERNAL)
         }
-        return out
-    }
-
-    // every audio file as its media id and its path from the top of its volume, lower case
-    private fun audioFiles(context: Context): List<Pair<String, String>> {
-        val out = ArrayList<Pair<String, String>>()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return out
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.RELATIVE_PATH,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-        )
-        context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, null)?.use { c ->
-            while (c.moveToNext()) {
-                val name = c.getString(2) ?: continue
-                out.add(c.getLong(0).toString() to ((c.getString(1) ?: "") + name).lowercase())
-            }
+        val result = ArrayList<AudioFile>()
+        for (volume in volumes) {
+            runCatching {
+                val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    MediaStore.Audio.Media.getContentUri(volume)
+                } else {
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                }
+                val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    arrayOf(
+                        MediaStore.Audio.Media._ID,
+                        MediaStore.Audio.Media.RELATIVE_PATH,
+                        MediaStore.Audio.Media.DISPLAY_NAME,
+                    )
+                } else {
+                    arrayOf(
+                        MediaStore.Audio.Media._ID,
+                        MediaStore.Audio.Media.DATA,
+                        MediaStore.Audio.Media.DISPLAY_NAME,
+                    )
+                }
+                context.contentResolver.query(collection, projection, null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val displayName = cursor.getString(2) ?: continue
+                        val rawPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            cursor.getString(1).orEmpty() + displayName
+                        } else {
+                            cursor.getString(1).orEmpty()
+                        }.replace('\\', '/')
+                        val path = normalizeEntry(rawPath, "") ?: continue
+                        val rowId = cursor.getLong(0)
+                        result += AudioFile(
+                            uri = Uri.withAppendedPath(collection, rowId.toString()).toString(),
+                            mediaId = rowId.toString(),
+                            path = path,
+                        )
+                    }
+                }
+            }.onFailure { Timber.w(it, "Couldn't query MediaStore audio on volume $volume") }
         }
-        return out
+        return result
     }
 
     private fun parse(context: Context, file: PlaylistFile): List<String> {
-        val lines = context.contentResolver.openInputStream(file.uri)?.bufferedReader()?.use { it.readLines() } ?: return emptyList()
-        return lines.map { it.trim().removePrefix("\uFEFF") }
+        val lines = context.contentResolver.openInputStream(file.uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readLines() }
+            ?: return emptyList()
+        return lines.asSequence()
+            .map { it.trim().removePrefix("\uFEFF") }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
-            .mapNotNull { raw ->
-                var line = raw
-                if (line.startsWith("file://")) line = runCatching { URLDecoder.decode(line.removePrefix("file://"), "UTF-8") }.getOrDefault(line)
-                if (line.contains("://")) return@mapNotNull null // a web address, not a file
-                line = line.replace('\\', '/')
-                val full = if (line.startsWith("/")) line else file.folder + line
-                val trimmed = Volume.replace(full.lowercase(), "")
-                // tidy ./ and ../
-                val parts = ArrayList<String>()
-                for (part in trimmed.split('/')) {
-                    if (part.isEmpty() || part == ".") continue
-                    if (part == "..") {
-                        if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
-                    } else {
-                        parts.add(part)
-                    }
-                }
-                parts.joinToString("/")
+            .mapNotNull { raw -> normalizeEntry(raw, file.folder) }
+            .toList()
+    }
+
+    private fun normalizeEntry(raw: String, folder: String): String? {
+        var line = raw.trim()
+        if (line.startsWith("file://", ignoreCase = true)) {
+            line = Uri.decode(line.substring(7))
+        } else {
+            line = Uri.decode(line)
+        }
+        if (line.contains("://")) return null // network streams are not local library songs
+        line = line.replace('\\', '/')
+        val combined = if (line.startsWith('/')) line else folder + line
+        val relative = storageRoot.replace(combined, "")
+        val parts = ArrayList<String>()
+        for (part in relative.split('/')) {
+            when (part) {
+                "", "." -> Unit
+                ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+                else -> parts += part
             }
+        }
+        return parts.joinToString("/").lowercase().takeIf { it.isNotBlank() }
     }
 
     private fun match(entry: String, byPath: Map<String, String>, byName: Map<String, List<String>>): String? =
-        byPath[entry] ?: byName[entry.substringAfterLast('/')]?.singleOrNull()
+        byPath[entry] ?: byName[entry.substringAfterLast('/')]?.distinct()?.singleOrNull()
 }

@@ -100,6 +100,8 @@ import com.mochyy.mochymusic.ui.component.LocalPlayerBottomSheetState
 import com.mochyy.mochymusic.ui.component.ProgressiveGlassBackground
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.LookTheme
+import com.mochyy.mochymusic.constants.WallpaperKey
+import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.containerTransformSource
@@ -126,7 +128,11 @@ object SearchColors {
     val Secondary: Color get() = LookTheme.muted ?: Color(0xFF9A9AA0)
     val Placeholder: Color get() = LookTheme.muted ?: Color(0xFF77777D)
 
-    fun page(pureBlack: Boolean): Color = LookTheme.background ?: Color.Black
+    @Composable
+    fun page(pureBlack: Boolean): Color {
+        val (wallpaper) = rememberPreference(WallpaperKey, defaultValue = "")
+        return if (wallpaper.isNotBlank()) Color.Transparent else LookTheme.background ?: Color.Black
+    }
 }
 
 val SearchCollapseEasing = CubicBezierEasing(0.57f, 0.53f, 0f, 1f)
