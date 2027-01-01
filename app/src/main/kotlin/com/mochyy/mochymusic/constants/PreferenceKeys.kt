@@ -1515,3 +1515,8 @@ val SettingsGridViewKey = booleanPreferencesKey("settingsGridView")
 
 /** the picked wallpaper as "file path|time picked", blank for none */
 val WallpaperKey = stringPreferencesKey("wallpaper")
+
+/** Wallpaper rendering controls. */
+val WallpaperSourceKey = stringPreferencesKey("wallpaperSource")
+val WallpaperOverlayAlphaKey = floatPreferencesKey("wallpaperOverlayAlpha")
+val WallpaperBlurRadiusKey = floatPreferencesKey("wallpaperBlurRadius")

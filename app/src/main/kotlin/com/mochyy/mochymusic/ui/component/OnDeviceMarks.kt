@@ -77,17 +77,7 @@ private fun rememberFileFormat(songId: String): String? {
 /** The marks for [songId], or nothing when it doesn't play from this device. */
 @Composable
 fun OnDeviceMarks(songId: String?, modifier: Modifier = Modifier, iconSize: Dp = 17.dp, badgeHeight: Dp = 15.dp) {
-    if (songId == null || !rememberOnDevice(songId)) return
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier,
-    ) {
-        if (isImportedFile(songId)) {
-            rememberFileFormat(songId)?.let { StreamFormatBadge(text = it, height = badgeHeight) }
-        }
-        OnDeviceIcon(size = iconSize)
-    }
+    // Local-file and download state remain available to the player and library logic; no per-song badge is drawn.
 }
 
 // a song's title with its on-device marks small right after it; a long title is cut short so the marks always show

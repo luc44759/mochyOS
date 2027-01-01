@@ -56,9 +56,8 @@ fun SimpleLibraryScreen(navController: NavController) {
     // folders are what this app calls playlists, and the ones made by hand come last
     val rows = listOf(
         LibraryRowEntry("Playlists", R.drawable.queue_music, LibraryFoldersRoute),
-        LibraryRowEntry("Artists", R.drawable.artist, "library/artists"),
-        LibraryRowEntry("Albums", R.drawable.album, "library/albums"),
         LibraryRowEntry("Songs", R.drawable.music_note, "library/songs"),
+        LibraryRowEntry("Albums", R.drawable.album, "library/albums"),
         LibraryRowEntry("Created Playlists", R.drawable.playlist_play, "library/playlists"),
     )
     val recent = albums.take(10).chunked(2)

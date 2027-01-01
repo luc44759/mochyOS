@@ -62,7 +62,7 @@ fun LibraryScaffold(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(if (com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.WallpaperKey, defaultValue = "").value.isNotBlank()) androidx.compose.ui.graphics.Color.Transparent else SearchColors.page(pureBlack)),
+            .background(if ((com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.WallpaperKey, defaultValue = "").value.isNotBlank() || com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.WallpaperSourceKey, defaultValue = "custom").value == "device")) androidx.compose.ui.graphics.Color.Transparent else SearchColors.page(pureBlack)),
     ) {
         // only the list is recorded, the top bar draws this recording as its glass so recording the bar too made the node draw itself and crashed natively when a scroll settled with the title collapsed, and it's recorded while scrolling so the blur stays up
         Box(

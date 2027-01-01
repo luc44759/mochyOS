@@ -360,6 +360,8 @@ fun PlaylistDetailScaffold(
     SideEffect { accent.value = if (effectiveRoundCapsule) Color.Black else themeColor }
     DisposableEffect(Unit) { onDispose { accent.value = null } }
 
+    val wallpaperSelected = rememberPreference(com.mochyy.mochymusic.constants.WallpaperKey, defaultValue = "").value.isNotBlank() ||
+        rememberPreference(com.mochyy.mochymusic.constants.WallpaperSourceKey, defaultValue = "custom").value == "device"
     val coverHeight = playlistCoverHeight()
     val classicHeaderHeight = playlistClassicHeaderHeight()
     val effectiveHeaderHeight = when {
@@ -423,7 +425,9 @@ fun PlaylistDetailScaffold(
             .fillMaxSize()
             .containerTransformTarget(sharedElementKey)
             .then(
-                if (effectiveRoundCapsule) {
+                if (wallpaperSelected) {
+                    Modifier
+                } else if (effectiveRoundCapsule) {
                     // pinned to the screen not the list, modulated at draw time so palette fades allocate no new gradients
                     Modifier.drawWithCache {
                         val mask = Brush.verticalGradient(

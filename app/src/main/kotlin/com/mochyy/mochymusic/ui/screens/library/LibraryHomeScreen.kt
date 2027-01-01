@@ -178,12 +178,10 @@ fun LibraryHomeScreen(
 
             val empty = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty() && folders.flat.isEmpty()
             if (empty) {
-                item(key = "empty") {
-                    LibraryEmptyState(
-                        text = stringResource(
-                            if (scan.scanning || !scan.scannedOnce) R.string.lib_scanning else R.string.lib_no_music_found,
-                        ),
-                    )
+                if (!scan.scanning && scan.scannedOnce) {
+                    item(key = "empty") {
+                        LibraryEmptyState(text = stringResource(R.string.lib_no_music_found))
+                    }
                 }
                 item(key = "pinned_apps_empty_library") {
                     PinnedAppsSection(onAppLongPress = { selectedPinnedApp = it })
@@ -202,11 +200,10 @@ fun LibraryHomeScreen(
                             { navController.navigate(LibraryFoldersRoute) },
                         ),
                         LibraryCardEntry(
-                            stringResource(R.string.artists),
-                            artists.size,
-                            artists.take(4).map { it.artist.thumbnailUrl },
-                            { navController.navigate("library/artists") },
-                            roundCovers = true,
+                            stringResource(R.string.songs),
+                            songs.size,
+                            songs.take(4).map { it.song.thumbnailUrl },
+                            { navController.navigate("library/songs") },
                         ),
                         LibraryCardEntry(
                             stringResource(R.string.albums),
@@ -230,16 +227,7 @@ fun LibraryHomeScreen(
                 PinnedAppsSection(onAppLongPress = { selectedPinnedApp = it })
             }
 
-            if (scan.scanning) {
-                item(key = "scanning_note") {
-                    Text(
-                        text = stringResource(R.string.lib_scanning),
-                        color = SearchColors.Secondary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = SearchHorizontalPadding, vertical = 12.dp),
-                    )
-                }
-            }
+
         }
         PinnedAppActionsDialog(app = selectedPinnedApp, onDismiss = { selectedPinnedApp = null })
     }

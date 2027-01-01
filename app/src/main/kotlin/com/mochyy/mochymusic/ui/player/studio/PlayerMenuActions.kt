@@ -38,15 +38,15 @@ enum class PlayerMenuAction(val label: String, @param:StringRes val labelRes: In
     ROTATE("Rotate", R.string.player_rotate, R.drawable.screen_rotation);
 
     companion object {
-        val DefaultSlots = listOf(OTHER_MENU, SLEEP_TIMER, SEE_VIDEO, REPEAT)
-        val DefaultSide = LIKE
+        val DefaultSlots = listOf(OTHER_MENU, SLEEP_TIMER, REPEAT, LYRICS)
+        val DefaultSide = SHUFFLE
 
         fun parseSlots(stored: String): List<PlayerMenuAction> {
             val parsed = stored.split(',').mapNotNull { name -> entries.firstOrNull { it.name == name } }
-            return if (parsed.size == DefaultSlots.size) parsed else DefaultSlots
+            return if (parsed.size == DefaultSlots.size && parsed.none { it == LIKE || it == SEE_VIDEO }) parsed else DefaultSlots
         }
 
-        fun parseSide(stored: String): PlayerMenuAction = entries.firstOrNull { it.name == stored } ?: DefaultSide
+        fun parseSide(stored: String): PlayerMenuAction = entries.firstOrNull { it.name == stored && it != LIKE && it != SEE_VIDEO } ?: DefaultSide
     }
 }
 

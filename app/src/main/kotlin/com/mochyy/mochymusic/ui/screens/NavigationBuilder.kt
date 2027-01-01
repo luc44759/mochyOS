@@ -590,6 +590,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsScreen(navController = navController)
     }
 
+    settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.WallpaperSettingsRoute) {
+        com.mochyy.mochymusic.ui.screens.settings.WallpaperSettingsScreen(navController = navController)
+    }
+
 
 
     composable("crossmix_settings") {

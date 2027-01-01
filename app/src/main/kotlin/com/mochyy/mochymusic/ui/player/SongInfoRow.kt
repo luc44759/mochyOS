@@ -208,24 +208,7 @@ fun SongInfoRow(
                 .onGloballyPositioned { onSidePositioned(it.boundsInRoot()) }
                 .then(sideModifier)
                 .then(if (sideLayer != null) Modifier.graphicsLayer(sideLayer) else Modifier)
-            if (sideAction == com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE) {
-                val likeHaptics = com.mochyy.mochymusic.ui.component.LocalMochyHaptics.current
-                PressScaleActionButton(
-                    icon = if (trackInfo.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-                    tint = if (trackInfo.liked) Color.White else Color.White.copy(alpha = 0.85f),
-                    containerColor = if (trackInfo.liked) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.15f),
-                    onClick = {
-                        likeHaptics.play(if (trackInfo.liked) com.mochyy.mochymusic.ui.component.HapticCue.UNLIKE else com.mochyy.mochymusic.ui.component.HapticCue.LIKE)
-                        if (likeBurst != null) {
-                            likeBurst.likeFromButton(LikeSlot.PLAYER, trackInfo.liked, playerConnection::toggleLike)
-                        } else {
-                            playerConnection.toggleLike()
-                        }
-                    },
-                    hasShadow = false,
-                    modifier = sidePlaced.likeButtonTarget(likeBurst, LikeSlot.PLAYER),
-                )
-            } else {
+            if (sideAction != com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE) {
                 PressScaleActionButton(
                     icon = sideAction.icon,
                     tint = if (sideActive) Color.White else Color.White.copy(alpha = 0.85f),
@@ -363,11 +346,7 @@ private fun SongLines(
             playerConnection.streamFacts(mediaId)
         }.collectAsState(initial = null)
         val larp = rememberLarpMode()
-        val badge = when {
-            larp != null -> larpBadgeText(larp)
-            showFormatBadge -> streamBadgeText(facts, showSampleRate)
-            else -> null
-        }
+        val badge: String? = null
         // what the badge said, so it can still say it while it leaves
         val lastBadge = remember { arrayOfNulls<String>(1) }
         if (badge != null) lastBadge[0] = badge

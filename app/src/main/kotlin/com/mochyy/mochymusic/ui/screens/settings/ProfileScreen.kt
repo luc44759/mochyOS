@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -244,6 +245,8 @@ private val CardDateShort: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/d
 fun ProfileScreen(navController: NavController) {
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val libraryViewModel: com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel = hiltViewModel()
+    val localMusicScan by libraryViewModel.scanState.collectAsState()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -650,6 +653,14 @@ fun ProfileScreen(navController: NavController) {
                             )
                         }
                         Spacer(Modifier.height(12.dp))
+                        if (localMusicScan.scanning) {
+                            Text(
+                                text = stringResource(R.string.lib_scanning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            )
+                        }
                         MascotBannerCard(
                             mascotRes = R.drawable.grid_view,
                             title = stringResource(R.string.profile_apps),

@@ -413,7 +413,7 @@ fun SongListItem(
     albumIndex: Int? = null,
     showLikedIcon: Boolean = true,
     showInLibraryIcon: Boolean = false,
-    showDownloadIcon: Boolean = true,
+    showDownloadIcon: Boolean = false,
     downloadState: Int? = null,
     badges: @Composable RowScope.() -> Unit = {
         if (showLikedIcon && song.song.liked) {
@@ -425,9 +425,7 @@ fun SongListItem(
         if (showInLibraryIcon && song.song.inLibrary != null) {
             Icon.Library()
         }
-        if (showDownloadIcon) {
-            DownloadBadge(songId = song.id, downloadState = downloadState)
-        }
+
     },
     isSelected: Boolean = false,
     isActive: Boolean = false,
@@ -494,7 +492,7 @@ fun SongGridItem(
     modifier: Modifier = Modifier,
     showLikedIcon: Boolean = true,
     showInLibraryIcon: Boolean = false,
-    showDownloadIcon: Boolean = true,
+    showDownloadIcon: Boolean = false,
     downloadState: Int? = null,
     badges: @Composable RowScope.() -> Unit = {
         if (showLikedIcon && song.song.liked) {
@@ -503,9 +501,7 @@ fun SongGridItem(
         if (showInLibraryIcon && song.song.inLibrary != null) {
             Icon.Library()
         }
-        if (showDownloadIcon) {
-            DownloadBadge(songId = song.id, downloadState = downloadState)
-        }
+
     },
     isActive: Boolean = false,
     isPlaying: Boolean = false,
