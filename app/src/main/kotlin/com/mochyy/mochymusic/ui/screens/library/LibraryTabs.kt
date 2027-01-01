@@ -49,7 +49,7 @@ enum class LibraryTab(val labelRes: Int, val shelf: LibraryShelfKind? = null) {
     Imported(R.string.library_tab_imported),
 }
 
-internal val ChipTrack = Color.Black.copy(alpha = 0.30f)
+internal val ChipTrack = Color.Transparent
 internal val Chip = Color.Black.copy(alpha = 0.30f)
 internal val ChipSelected = Color.Black.copy(alpha = 0.30f)
 

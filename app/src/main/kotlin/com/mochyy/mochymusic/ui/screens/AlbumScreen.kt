@@ -69,7 +69,6 @@ import com.mochyy.mochymusic.ui.component.HomeCoverCard
 import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.component.SongSwipeBox
 import com.mochyy.mochymusic.ui.component.detail.CreatorUi
-import com.mochyy.mochymusic.ui.component.detail.FeaturedArtistsRow
 import com.mochyy.mochymusic.ui.component.detail.PlaylistDetailScaffold
 import com.mochyy.mochymusic.ui.component.detail.PlaylistEndOfLine
 import com.mochyy.mochymusic.ui.component.detail.PlaylistHeader
@@ -81,7 +80,6 @@ import com.mochyy.mochymusic.ui.component.detail.PlaylistModeBar
 import com.mochyy.mochymusic.ui.component.detail.PlaylistSearchBar
 import com.mochyy.mochymusic.ui.component.detail.PlaylistSelectTick
 import com.mochyy.mochymusic.ui.component.detail.PlaylistTrackRow
-import com.mochyy.mochymusic.ui.component.detail.rememberFeaturedArtists
 import com.mochyy.mochymusic.ui.component.detail.playlistCoverHeight
 import com.mochyy.mochymusic.ui.component.librarySwipeAction
 import com.mochyy.mochymusic.ui.component.queueSwipeAction
@@ -190,7 +188,6 @@ fun AlbumScreen(
     }
     val album = albumWithSongs
     val totalSeconds = remember(filteredSongs) { filteredSongs.sumOf { it.song.duration } }
-    val featuredArtists = rememberFeaturedArtists(filteredSongs, { filteredSongs.flatMap { it.artists } }, id = { it.id }, name = { it.name })
     val mainArtistName = album?.artists?.firstOrNull()?.name
     // the shelves are built outside composition, so their titles are read here first
     val moreByArtistTitle = if (mainArtistName != null) {
@@ -386,18 +383,6 @@ fun AlbumScreen(
 
         item(key = "end_of_line") {
             PlaylistEndOfLine(songCount = filteredSongs.size, totalSeconds = totalSeconds)
-        }
-
-        if (featuredArtists.isNotEmpty()) {
-            item(key = "featured_artists") {
-                FeaturedArtistsRow(
-                    artists = featuredArtists,
-                    onArtistClick = { navController.navigate("artist/${it.id}") },
-                    modifier = Modifier
-                        .padding(top = 25.dp)
-                        .revealOnAppear(key = "featured_artists", seenState = revealSeen),
-                )
-            }
         }
 
         item(key = "bottom_spacer") {

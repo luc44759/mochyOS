@@ -504,7 +504,7 @@ fun SearchField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                    color = SearchColors.Placeholder,
+                    color = Color.White.copy(alpha = 0.60f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -515,9 +515,9 @@ fun SearchField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = LocalTextStyle.current.merge(
-                        TextStyle(color = SearchColors.Primary, fontSize = 15.sp)
+                        TextStyle(color = Color.White, fontSize = 15.sp)
                     ),
-                    cursorBrush = SolidColor(SearchColors.Primary),
+                    cursorBrush = SolidColor(Color.White),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch(value.text) }),
                     modifier = Modifier

@@ -26,7 +26,6 @@ fun WallpaperSettingsScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val (wallpaper, setWallpaper) = rememberPreference(WallpaperKey, defaultValue = "")
-    val (source, setSource) = rememberPreference(WallpaperSourceKey, defaultValue = "custom")
     val (overlay, setOverlay) = rememberPreference(WallpaperOverlayAlphaKey, defaultValue = 0.45f)
     val (blur, setBlur) = rememberPreference(WallpaperBlurRadiusKey, defaultValue = 0f)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -43,7 +42,6 @@ fun WallpaperSettingsScreen(navController: NavController) {
             if (saved != null) {
                 if (wallpaper.isNotBlank()) File(wallpaper.substringBefore('|')).delete()
                 setWallpaper("$saved|${System.currentTimeMillis()}")
-                setSource("custom")
             }
         }
     }
@@ -53,17 +51,10 @@ fun WallpaperSettingsScreen(navController: NavController) {
             Text("‹", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.clickable { navController.navigateUp() }.padding(end = 16.dp))
             Text("Wallpaper", style = MaterialTheme.typography.headlineSmall)
         }
-        Text("Wallpaper source", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterChip(selected = source == "custom", onClick = { setSource("custom") }, label = { Text("Custom") })
-            FilterChip(selected = source == "device", onClick = { setSource("device") }, label = { Text("Device wallpaper") })
-        }
-        if (source == "custom") {
-            SettingsRow("Choose wallpaper") { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            if (wallpaper.isNotBlank()) SettingsRow("Remove custom wallpaper") {
-                File(wallpaper.substringBefore('|')).delete()
-                setWallpaper("")
-            }
+        SettingsRow("Choose wallpaper") { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        if (wallpaper.isNotBlank()) SettingsRow("Remove custom wallpaper") {
+            File(wallpaper.substringBefore('|')).delete()
+            setWallpaper("")
         }
         Spacer(Modifier.height(22.dp))
         Text("Appearance", style = MaterialTheme.typography.titleMedium)

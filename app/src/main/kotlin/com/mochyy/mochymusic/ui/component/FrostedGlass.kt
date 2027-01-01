@@ -138,7 +138,8 @@ fun FrostedChromeGlass(
             state = state,
             blurRadius = { GlassChromeBlurRadius },
             tint = color.copy(alpha = FrostTintAlpha),
-            foundationColor = color,
+            // Do not paint an opaque foundation beneath the translucent tint; it defeats the 30% glass opacity.
+            foundationColor = null,
             accentWash = accentWash,
             // Only reaches the margin's outer edge now, too far out to show.
             tileMode = android.graphics.Shader.TileMode.CLAMP,

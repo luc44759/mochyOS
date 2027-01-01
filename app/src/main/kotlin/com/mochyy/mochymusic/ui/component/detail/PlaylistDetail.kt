@@ -347,22 +347,17 @@ fun PlaylistDetailScaffold(
         }
     }
 
-    val wallpaperSelected = rememberPreference(com.mochyy.mochymusic.constants.WallpaperKey, defaultValue = "").value.isNotBlank() ||
-        rememberPreference(com.mochyy.mochymusic.constants.WallpaperSourceKey, defaultValue = "custom").value == "device"
     val sampledThemeColor by rememberCoverThemeColor(if (cover != null) null else coverUrl)
-    // When a wallpaper is active, keep the entire collapsing cover treatment transparent too;
-    // otherwise the thumbnail's sampled colour remains visible as a gradient while scrolling.
-    // Library detail pages use the app wallpaper/background directly; artwork remains on the cover only.
-    val themeColor = null
+    val themeColor = sampledThemeColor
     val background = animateColorAsState(
-        targetValue = if (wallpaperSelected) Color.Transparent else themeColor ?: MaterialTheme.colorScheme.background,
+        targetValue = themeColor ?: MaterialTheme.colorScheme.background,
         animationSpec = tween(600),
         label = "playlistTheme",
     )
 
     // the bottom nav scrim picks this up so the whole screen reads as one colour, a page that sinks to black hands it black
     val accent = LocalDetailAccentColor.current
-    SideEffect { accent.value = if (effectiveRoundCapsule && !wallpaperSelected) Color.Black else themeColor }
+    SideEffect { accent.value = if (effectiveRoundCapsule) Color.Black else themeColor }
     DisposableEffect(Unit) { onDispose { accent.value = null } }
     val coverHeight = playlistCoverHeight()
     val classicHeaderHeight = playlistClassicHeaderHeight()
@@ -427,9 +422,7 @@ fun PlaylistDetailScaffold(
             .fillMaxSize()
             .containerTransformTarget(sharedElementKey)
             .then(
-                if (wallpaperSelected) {
-                    Modifier
-                } else if (effectiveRoundCapsule) {
+                if (effectiveRoundCapsule) {
                     // pinned to the screen not the list, modulated at draw time so palette fades allocate no new gradients
                     Modifier.drawWithCache {
                         val mask = Brush.verticalGradient(
