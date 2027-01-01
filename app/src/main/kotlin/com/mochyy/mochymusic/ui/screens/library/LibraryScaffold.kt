@@ -64,7 +64,13 @@ fun LibraryScaffold(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(SearchColors.page(pureBlack).takeUnless { it == Color.Transparent } ?: if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer),
+            .background(
+                if (com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.WallpaperKey, defaultValue = "").value.isNotBlank()) {
+                    Color.Transparent
+                } else {
+                    SearchColors.page(pureBlack).takeUnless { it == Color.Transparent } ?: if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+                },
+            ),
     ) {
         // only the list is recorded, the top bar draws this recording as its glass so recording the bar too made the node draw itself and crashed natively when a scroll settled with the title collapsed, and it's recorded while scrolling so the blur stays up
         Box(
