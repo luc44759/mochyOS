@@ -1519,3 +1519,6 @@ val WallpaperKey = stringPreferencesKey("wallpaper")
 /** Wallpaper appearance controls. */
 val WallpaperOverlayAlphaKey = floatPreferencesKey("wallpaperOverlayAlpha")
 val WallpaperBlurRadiusKey = floatPreferencesKey("wallpaperBlurRadius")
+
+/** Whether the selected wallpaper is also used behind the expanded Now Playing screen. */
+val ShowWallpaperInPlayerKey = booleanPreferencesKey("showWallpaperInPlayer")
