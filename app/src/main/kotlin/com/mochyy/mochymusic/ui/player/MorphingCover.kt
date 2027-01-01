@@ -97,6 +97,7 @@ import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.constants.ThumbnailCornerRadius
 import com.mochyy.mochymusic.extensions.togglePlayPause
 import com.mochyy.mochymusic.ui.component.lookCover
+import com.mochyy.mochymusic.ui.component.WallpaperLayer
 import com.mochyy.mochymusic.ui.player.models.TrackInfo
 import com.mochyy.mochymusic.ui.utils.pointerInputSharedWithSiblings
 import com.mochyy.mochymusic.ui.utils.resize
@@ -121,6 +122,7 @@ import com.mochyy.mochymusic.LocalGlassState
 import com.mochyy.mochymusic.constants.CanvasThumbnailAnimationKey
 import com.mochyy.mochymusic.constants.CanvasWifiOnlyKey
 import com.mochyy.mochymusic.constants.DisableBlurKey
+import com.mochyy.mochymusic.constants.ShowWallpaperInPlayerKey
 import com.mochyy.mochymusic.constants.ForceYtBackdropBlur1500Key
 import com.mochyy.mochymusic.constants.PlayVideoBackgroundKey
 import com.mochyy.mochymusic.constants.DisableVideoAutoplayKey
@@ -511,6 +513,7 @@ fun MorphingCover(
     val statusBarTop = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
 
     val isDiscStyle = coverStyle.isDisc && !alternateStyle
+    val showWallpaperInPlayer = rememberPreference(ShowWallpaperInPlayerKey, defaultValue = false).value
 
     // without blur the seam can't soften the edge to edge cover's bottom, so the cover fades its own bottom edge out instead
     val coverBlur = rememberCoverBlurAvailable()
@@ -755,6 +758,14 @@ fun MorphingCover(
                 },
             )
     ) {
+
+        if (showWallpaperInPlayer && !alternateStyle) {
+            WallpaperLayer(
+                modifier = Modifier.graphicsLayer {
+                    alpha = progressProvider().coerceIn(0f, 1f)
+                }
+            )
+        }
 
         SheetPillGlass(
             progressProvider = progressProvider,
