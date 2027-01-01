@@ -36,7 +36,7 @@ import com.mochyy.mochymusic.utils.rememberPreference
 // the floating chrome, the nav bar and the mini player, drawn to the figma with 131313 at 78% over the blurred app, a 2px white hairline at 5% just inside the edge and a faint shadow under it, both bars use what's here so they can't drift apart
 
 /** How much of the chrome colour covers the blurred app. */
-private const val FrostTintAlpha = 0.78f
+private const val FrostTintAlpha = 0.30f
 
 /** The hairline is 2 real pixels on every screen, not 2dp: any thicker and it reads as a border. */
 private const val ChromeOutlineWidthPx = 2f
@@ -83,7 +83,7 @@ fun FrostedChromeGlass(
     obscured: (() -> Boolean)? = null,
 ) {
     if (LookTheme.noBlur) {
-        Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
+        Box(modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
         return
     }
     val moduleGlass = rememberChromeModuleGlass()

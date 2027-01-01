@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
@@ -130,7 +129,6 @@ fun PlayerActionMenu(
     var showAudioDevices by remember { mutableStateOf(false) }
     var showPlaybackSpeed by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
-    var showLyricsProvider by remember { mutableStateOf(false) }
     var showLyricsOffset by remember { mutableStateOf(false) }
     var showSkinCustomise by remember { mutableStateOf(false) }
     var showVideoQuality by remember { mutableStateOf(false) }
@@ -140,11 +138,6 @@ fun PlayerActionMenu(
     var songForVideo by remember { mutableStateOf<com.mochyy.mochymusic.models.MediaMetadata?>(null) }
     val (videoBackgroundOn, setVideoBackgroundOn) = rememberPreference(PlayVideoBackgroundKey, defaultValue = false)
     val (canvasBestQuality, setCanvasBestQuality) = rememberPreference(CanvasBestQualityKey, defaultValue = true)
-
-    // only touched by the lyrics section, the flows are collected lazily so a menu opened from the player does no lyrics work at all
-    val lyricsMenuViewModel: com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel = hiltViewModel()
-    val lyricsMetadata by playerConnection.mediaMetadata.collectAsState()
-    val lyricsEntity by playerConnection.currentLyrics.collectAsState(initial = null)
 
     // shared by this menu and every sheet it opens so they stack, the menu shrinks back and peeks above the sheet on top of it instead of being dimmed under it
     val sheetStack = rememberMenuSheetStack()
@@ -230,14 +223,6 @@ fun PlayerActionMenu(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // refetch removed since picking a provider already re-fetches and a separate button that re-ran the same query had no visible outcome
-                    MenuRow(
-                        icon = R.drawable.lyrics,
-                        title = stringResource(R.string.video_mode_lyrics_provider),
-                        onClick = { showLyricsProvider = true },
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     MenuRow(
                         icon = R.drawable.fast_forward,
                         title = stringResource(R.string.video_mode_lyrics_offset),
@@ -461,9 +446,6 @@ fun PlayerActionMenu(
     }
     if (showLyricsEditor) {
         LyricsEditorSheet(onDismiss = { showLyricsEditor = false })
-    }
-    if (showLyricsProvider) {
-        LyricsProviderSheet(onDismiss = { showLyricsProvider = false })
     }
     if (showSkinCustomise) {
         SkinCustomiseSheet(onDismiss = { showSkinCustomise = false })

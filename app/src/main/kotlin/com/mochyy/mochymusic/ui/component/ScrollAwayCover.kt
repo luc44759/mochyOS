@@ -33,7 +33,6 @@ private const val CoverZoom = 0.22f
 private const val CoverSoftBy = 0.55f
 private const val CoverFadeFrom = 0.2f
 private const val CoverFadeTo = 0.85f
-private const val CoverDim = 0.22f
 private const val CoverSoftRadius = 30f
 
 /** 0 up to [from], 1 from [to] on, an s-curve in between */
@@ -125,7 +124,6 @@ fun ScrollAwayCover(
                     val p = progress()
                     if (p > 0f) {
                         if (p < CoverFadeTo) {
-                            drawRect(Color.Black.copy(alpha = CoverDim * p))
                             val clear = 0.1f + 0.45f * smoothstep(0f, 0.8f, p)
                             val top = size.height * (1f - clear)
                             val bg = fadeColor?.invoke()

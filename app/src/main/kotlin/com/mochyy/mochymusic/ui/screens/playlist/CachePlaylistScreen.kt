@@ -49,13 +49,11 @@ import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.ui.component.EmptyPlaceholder
 import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.component.SongSwipeBox
-import com.mochyy.mochymusic.ui.component.detail.FeaturedArtistsRow
 import com.mochyy.mochymusic.ui.component.detail.PlaylistEndOfLine
 import com.mochyy.mochymusic.ui.component.detail.PlaylistSortControl
 import com.mochyy.mochymusic.ui.component.detail.PlaylistModeBar
 import com.mochyy.mochymusic.ui.component.detail.PlaylistSelectTick
 import com.mochyy.mochymusic.ui.component.detail.PlaylistTrackRow
-import com.mochyy.mochymusic.ui.component.detail.rememberFeaturedArtists
 import com.mochyy.mochymusic.ui.component.librarySwipeAction
 import com.mochyy.mochymusic.ui.component.queueSwipeAction
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
@@ -131,7 +129,6 @@ fun CachePlaylistScreen(
     }
 
     val totalSeconds = remember(sortedSongs) { sortedSongs.sumOf { it.song.duration } }
-    val featuredArtists = rememberFeaturedArtists(sortedSongs, { sortedSongs.flatMap { it.artists } }, id = { it.id }, name = { it.name })
     val downloadState = rememberSongsDownloadState(remember(sortedSongs) { sortedSongs.map { it.song.id } })
     val isThisQueue = queueTitle == title
 
@@ -276,15 +273,6 @@ fun CachePlaylistScreen(
         if (query.text.isBlank() && sortedSongs.isNotEmpty()) {
             item(key = "end_of_line") {
                 PlaylistEndOfLine(songCount = sortedSongs.size, totalSeconds = totalSeconds)
-            }
-            if (featuredArtists.isNotEmpty()) {
-                item(key = "featured_artists") {
-                    FeaturedArtistsRow(
-                        artists = featuredArtists,
-                        onArtistClick = { navController.navigate("artist/${it.id}") },
-                        modifier = Modifier.padding(top = 25.dp),
-                    )
-                }
             }
         }
 

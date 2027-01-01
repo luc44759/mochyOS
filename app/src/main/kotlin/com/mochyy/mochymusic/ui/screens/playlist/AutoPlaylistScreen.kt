@@ -92,8 +92,6 @@ import com.mochyy.mochymusic.ui.component.SongSwipeBox
 import com.mochyy.mochymusic.ui.component.librarySwipeAction
 import com.mochyy.mochymusic.ui.component.rememberLikedCoverColors
 import com.mochyy.mochymusic.ui.component.queueSwipeAction
-import com.mochyy.mochymusic.ui.component.detail.rememberFeaturedArtists
-import com.mochyy.mochymusic.ui.component.detail.FeaturedArtistsRow
 import com.mochyy.mochymusic.ui.component.detail.PlaylistDetailScaffold
 import com.mochyy.mochymusic.ui.component.detail.PlaylistEndOfLine
 import com.mochyy.mochymusic.ui.component.detail.PlaylistHeader
@@ -305,7 +303,6 @@ fun AutoPlaylistScreen(
         }
     }
 
-    val featuredArtists = content?.featuredArtists.orEmpty()
 
     val state = rememberLazyListState()
     // each new search shows its matches from the first, not from wherever the last one was scrolled (#128)
@@ -635,15 +632,6 @@ fun AutoPlaylistScreen(
         if (!isSearching) {
             item(key = "end_of_line") {
                 PlaylistEndOfLine(songCount = current.size, totalSeconds = totalSeconds)
-            }
-            if (featuredArtists.isNotEmpty()) {
-                item(key = "featured_artists") {
-                    FeaturedArtistsRow(
-                        artists = featuredArtists,
-                        onArtistClick = { navController.navigate("artist/${it.id}") },
-                        modifier = Modifier.padding(top = 25.dp),
-                    )
-                }
             }
         }
 

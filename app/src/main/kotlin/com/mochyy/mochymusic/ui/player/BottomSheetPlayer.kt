@@ -1086,7 +1086,7 @@ private fun PlayerSheet(
                     playerStyle = playerStyle,
                     actions = styleActions,
                     onCoveredChange = { styleCovered = it },
-                    onSwitchSource = { showLyricsSource = true },
+                    onSwitchSource = null,
                 )
                 com.mochyy.mochymusic.ui.player.styles.StyleOrModuleQueuePage(
                     open = styleQueueOpen && styleOpen,
@@ -1135,7 +1135,7 @@ private fun PlayerSheet(
                     onChevron = { showExpandMenu = !showExpandMenu },
                     onChevronPlaced = { rectSlots.chevronButton = it },
                     onSongInfo = { if (!studioEngaged) showSongDetails = true },
-                    onSwitchLyricsSource = { showLyricsSource = true },
+                    onSwitchLyricsSource = null,
                     onDoubleTapCover = { position ->
                         if (!studioEngaged) {
                             likeBurst.likeFromDoubleTap(position, trackInfoState.value.liked, playerConnection::toggleLike)
@@ -1263,7 +1263,7 @@ private fun PlayerSheet(
                     isMorphing = lyricsMorphingState.value,
                     enterProgressProvider = { transition.cardMorphProgress(PlayerPage.LYRICS) },
                     morph = morph,
-                    onSwitchSource = { showLyricsSource = true },
+                    onSwitchSource = null,
                     onCoverBackdrop = backgroundStyle.takesSoftLight,
                     modifier = Modifier
                         .fillMaxSize()

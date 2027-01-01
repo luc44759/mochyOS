@@ -118,8 +118,8 @@ val SearchTitleBlockHeight = 62.dp
 val SearchTopClearance = 18.dp
 
 object SearchColors {
-    val Field: Color get() = LookTheme.cardFill(Color(0xFF242428)).copy(alpha = 0.94f)
-    val FieldFocused: Color get() = LookTheme.cardFill(Color(0xFF303036)).copy(alpha = 0.97f)
+    val Field: Color get() = Color.Black.copy(alpha = 0.30f)
+    val FieldFocused: Color get() = Color.Black.copy(alpha = 0.30f)
     val Tile: Color get() = LookTheme.cardFill(Color(0xFF202024)).copy(alpha = 0.92f)
     val TileHigh: Color get() = LookTheme.cardFill(Color(0xFF2A2A30)).copy(alpha = 0.95f)
     val Divider: Color get() = LookTheme.line ?: Color(0xFF232326)

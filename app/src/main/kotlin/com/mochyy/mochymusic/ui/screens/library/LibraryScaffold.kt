@@ -92,6 +92,7 @@ fun LibraryScaffold(
             subtitle = subtitle,
             titleBlockHeight = if (subtitle != null) LibraryTitleBlockHeight else 62.dp,
             trailing = trailing,
+            blurActive = false,
         ) {
             SearchField(
                 value = query,

@@ -18,8 +18,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import android.app.WallpaperManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,20 +46,18 @@ fun rememberWallpaper(): ImageBitmap? {
         image = withContext(Dispatchers.IO) {
             runCatching {
                 if (source == "device") {
-                    val drawable = WallpaperManager.getInstance(context).drawable ?: return@runCatching null
-                    val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) drawable.bitmap else {
-                        val originalWidth = drawable.intrinsicWidth.coerceAtLeast(1)
-                        val originalHeight = drawable.intrinsicHeight.coerceAtLeast(1)
-                        val scale = minOf(1f, 2048f / originalWidth, 2048f / originalHeight)
-                        val width = (originalWidth * scale).toInt().coerceAtLeast(1)
-                        val height = (originalHeight * scale).toInt().coerceAtLeast(1)
-                        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { target ->
-                            val canvas = Canvas(target)
-                            drawable.setBounds(0, 0, width, height)
-                            drawable.draw(canvas)
+                    val manager = WallpaperManager.getInstance(context)
+                    // Prefer the static system-wallpaper file when available. Some devices return
+                    // null from WallpaperManager.drawable even though the wallpaper file exists.
+                    val fileBitmap = runCatching {
+                        manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { descriptor ->
+                            BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor)
                         }
-                    }
-                    bitmap.asImageBitmap()
+                    }.getOrNull()
+                    val bitmap = fileBitmap ?: manager.drawable?.let { drawable ->
+                        drawableToBitmap(drawable, 2048)
+                    } ?: return@runCatching null
+                    bitmap.scaledDown(2048).asImageBitmap()
                 } else {
                     if (stored.isBlank()) return@runCatching null
                     val path = stored.substringBefore('|')
@@ -73,6 +72,33 @@ fun rememberWallpaper(): ImageBitmap? {
         }
     }
     return image
+}
+
+private fun drawableToBitmap(drawable: Drawable, maxDimension: Int): Bitmap {
+    if (drawable is android.graphics.drawable.BitmapDrawable) {
+        drawable.bitmap?.let { return it }
+    }
+    val originalWidth = drawable.intrinsicWidth.coerceAtLeast(1)
+    val originalHeight = drawable.intrinsicHeight.coerceAtLeast(1)
+    val scale = minOf(1f, maxDimension.toFloat() / originalWidth, maxDimension.toFloat() / originalHeight)
+    val width = (originalWidth * scale).toInt().coerceAtLeast(1)
+    val height = (originalHeight * scale).toInt().coerceAtLeast(1)
+    return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { target ->
+        val canvas = Canvas(target)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(canvas)
+    }
+}
+
+private fun Bitmap.scaledDown(maxDimension: Int): Bitmap {
+    val scale = minOf(1f, maxDimension.toFloat() / width, maxDimension.toFloat() / height)
+    if (scale >= 1f) return this
+    return Bitmap.createScaledBitmap(
+        this,
+        (width * scale).toInt().coerceAtLeast(1),
+        (height * scale).toInt().coerceAtLeast(1),
+        true,
+    )
 }
 
 /** the wallpaper over the whole screen, darkened so text stays readable */

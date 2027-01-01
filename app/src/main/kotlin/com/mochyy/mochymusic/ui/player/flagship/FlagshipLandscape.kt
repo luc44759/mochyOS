@@ -247,7 +247,7 @@ internal fun FlagshipLandscape(
     onChevron: () -> Unit,
     onChevronPlaced: (Rect) -> Unit,
     onSongInfo: () -> Unit,
-    onSwitchLyricsSource: () -> Unit,
+    onSwitchLyricsSource: (() -> Unit)?,
     transport: @Composable (Modifier) -> Unit,
     bottom: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,

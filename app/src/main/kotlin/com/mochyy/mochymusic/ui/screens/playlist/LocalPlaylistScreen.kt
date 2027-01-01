@@ -133,8 +133,6 @@ import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.ui.component.removeFromPlaylistSwipeAction
 import com.mochyy.mochymusic.ui.menu.showDuplicateSongsSheet
 import com.mochyy.mochymusic.ui.component.detail.CreatorUi
-import com.mochyy.mochymusic.ui.component.detail.rememberFeaturedArtists
-import com.mochyy.mochymusic.ui.component.detail.FeaturedArtistsRow
 import com.mochyy.mochymusic.ui.component.detail.PlaylistDetailScaffold
 import com.mochyy.mochymusic.ui.component.detail.PlaylistEndOfLine
 import com.mochyy.mochymusic.ui.component.detail.PlaylistHeader
@@ -434,7 +432,6 @@ fun LocalPlaylistScreen(
         playlist?.thumbnails?.firstOrNull()
             ?: songs.firstOrNull { !it.song.song.thumbnailUrl.isNullOrEmpty() }?.song?.song?.thumbnailUrl
     }
-    val featuredArtists = rememberFeaturedArtists(songs, { songs.flatMap { it.song.artists } }, id = { it.id }, name = { it.name })
     val creatorAvatar = profilePicUri.takeIf { it.isNotBlank() }?.let { if (it.contains("://")) it else "file://$it" }
     val uriHandler = LocalUriHandler.current
     // one imported from a service credits whoever made it there, the rest are the user's own
@@ -939,15 +936,6 @@ fun LocalPlaylistScreen(
         if (!isSearching && songs.isNotEmpty()) {
             item(key = "end_of_line") {
                 PlaylistEndOfLine(songCount = songs.size, totalSeconds = playlistLength)
-            }
-            if (featuredArtists.isNotEmpty()) {
-                item(key = "featured_artists") {
-                    FeaturedArtistsRow(
-                        artists = featuredArtists,
-                        onArtistClick = { navController.navigate("artist/${it.id}") },
-                        modifier = Modifier.padding(top = 25.dp),
-                    )
-                }
             }
         }
 

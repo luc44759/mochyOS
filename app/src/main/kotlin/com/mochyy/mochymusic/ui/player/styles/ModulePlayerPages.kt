@@ -47,7 +47,7 @@ internal fun StyleOrModuleLyricsPage(
     playerStyle: PlayerStyle,
     actions: StyleActions,
     onCoveredChange: (Boolean) -> Unit,
-    onSwitchSource: () -> Unit,
+    onSwitchSource: (() -> Unit)?,
 ) {
     val module = ActiveSkin.style?.takeIf { playerStyle == PlayerStyle.MODULE }
     val page = module?.player?.lyricsPage
