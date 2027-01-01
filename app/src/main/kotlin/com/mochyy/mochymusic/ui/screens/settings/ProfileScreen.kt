@@ -596,8 +596,7 @@ fun ProfileScreen(navController: NavController) {
                     ) {
                         // The former profile ID card and recap interaction have been removed.
                         // Keep the branded header artwork, without a personal card.
-
-                    },
+                    } },
                     content = {
                     // ---- curved black sheet rising over the dot-grid header (or right pane in landscape) ----
                     val sheetModifier = if (landscape) {
