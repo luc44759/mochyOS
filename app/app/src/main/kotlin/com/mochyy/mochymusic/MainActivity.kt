@@ -859,6 +859,7 @@ class MainActivity : ComponentActivity() {
                             }
                         ) {
                             Scaffold(
+                            containerColor = Color.Transparent,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
                                 // read the current route only inside the top bar so route changes skip the root scaffold
