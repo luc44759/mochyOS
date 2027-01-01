@@ -129,9 +129,7 @@ object SearchColors {
 
     @Composable
     fun page(pureBlack: Boolean): Color {
-        val (wallpaper) = rememberPreference(WallpaperKey, defaultValue = "")
-        val (wallpaperSource) = rememberPreference(com.mochyy.mochymusic.constants.WallpaperSourceKey, defaultValue = "custom")
-        return if ((wallpaper.isNotBlank() || wallpaperSource == "device")) Color.Transparent else LookTheme.background ?: Color.Black
+        return if (pureBlack) Color.Black else LookTheme.background ?: Color.Black
     }
 }
 
