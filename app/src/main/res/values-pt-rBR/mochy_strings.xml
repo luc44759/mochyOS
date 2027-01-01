@@ -1152,7 +1152,7 @@ acesso rápido</string>
     <string name="crossmix_mixing_note">Mixando…</string>
     <string name="transition_title">Transição</string>
     <string name="transition_music_heading">Transições musicais</string>
-    <string name="transition_off">Desativada (não gosto de diversão)</string>
+    <string name="transition_off">Desativada</string>
     <string name="transition_selected">Selecionada</string>
     <string name="transition_auto">Transição automática</string>
     <string name="transition_manual">Transição manual</string>

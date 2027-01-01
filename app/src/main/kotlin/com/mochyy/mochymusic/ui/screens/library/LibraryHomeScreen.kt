@@ -48,17 +48,16 @@ import androidx.navigation.NavController
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.importer.DeviceMusicScanner
 import com.mochyy.mochymusic.ui.component.GlassState
-import com.mochyy.mochymusic.ui.component.LocalMenuState
-import com.mochyy.mochymusic.ui.screens.profiles.rememberProfilePopupAnchor
-import com.mochyy.mochymusic.ui.screens.search.SearchAvatar
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
 import com.mochyy.mochymusic.ui.screens.search.SearchHorizontalPadding
 import com.mochyy.mochymusic.ui.screens.search.rememberCollapseProgress
-import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.viewmodels.LibraryHomeViewModel
+import com.mochyy.mochymusic.ui.screens.launcher.PinnedAppsStore
+import com.mochyy.mochymusic.ui.screens.launcher.PinnedAppsSection
+import com.mochyy.mochymusic.ui.screens.launcher.PinnedAppActionsDialog
+import com.mochyy.mochymusic.ui.screens.launcher.LauncherApp
 
 /** the library's flat list of music folders, each one opening as a playlist */
 const val LibraryFoldersRoute = "library/folders"
@@ -72,20 +71,23 @@ fun LibraryHomeScreen(
 ) {
     val viewModel: LibraryHomeViewModel = hiltViewModel()
     val playerConnection = LocalPlayerConnection.current
-    val menuState = LocalMenuState.current
     val context = LocalContext.current
 
     val songs by viewModel.songs.collectAsState()
     val artists by viewModel.artists.collectAsState()
     val albums by viewModel.albums.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
-    val playlistScope = androidx.compose.runtime.rememberCoroutineScope()
     val folders by viewModel.localFolders.collectAsState()
     val scan by viewModel.scanState.collectAsState()
     val localImports by viewModel.localImports.collectAsState()
 
     // permission -> scan -> library: opening the library looks for new, moved or removed files, and so does coming back to the app
-    LaunchedEffect(Unit) { viewModel.requestScan() }
+    var selectedPinnedApp by remember { mutableStateOf<LauncherApp?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.requestScan()
+        PinnedAppsStore.refresh(context)
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onPermissionChanged() }
 
     // a "no" that android won't ask about again needs the app's settings page instead
@@ -104,8 +106,6 @@ fun LibraryHomeScreen(
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
-
-    val profilePicStr by rememberPreference(ProfilePicUriKey, defaultValue = "")
 
     // a search sent from elsewhere (the search bar's enter key, a module's search action) opens here already filled in
     var query by remember { mutableStateOf(TextFieldValue(initialQuery, TextRange(initialQuery.length))) }
@@ -144,19 +144,6 @@ fun LibraryHomeScreen(
             glassState = glassState,
             collapseProvider = { collapse.value },
             pureBlack = pureBlack,
-            trailing = {
-                val (anchorMod, openPopup) = rememberProfilePopupAnchor(
-                    anchorId = "library",
-                    navController = navController,
-                    popupSheets = menuState,
-                    showEditHome = false,
-                )
-                SearchAvatar(
-                    imageUrl = profilePicStr.ifBlank { null },
-                    onClick = openPopup,
-                    modifier = anchorMod,
-                )
-            },
             bottomInset = bottomInset,
         ) {
             if (!scan.hasPermission) {
@@ -198,6 +185,9 @@ fun LibraryHomeScreen(
                         ),
                     )
                 }
+                item(key = "pinned_apps_empty_library") {
+                    PinnedAppsSection(onAppLongPress = { selectedPinnedApp = it })
+                }
                 return@LibraryScaffold
             }
 
@@ -235,35 +225,9 @@ fun LibraryHomeScreen(
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            // the playlists themselves, so they are on this page and not behind a card
-            if (playlists.isNotEmpty()) {
-                item(key = "home_playlists_title") {
-                    Text(
-                        text = stringResource(R.string.playlists),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().padding(start = SearchHorizontalPadding, end = SearchHorizontalPadding, top = 14.dp, bottom = 6.dp),
-                    )
-                }
-                items(playlists, key = { "home_playlist_${it.id}" }) { playlist ->
-                    LibraryListRow(
-                        title = playlist.playlist.name,
-                        subtitle = androidx.compose.ui.res.pluralStringResource(R.plurals.lib_song_count, playlist.songCount, playlist.songCount),
-                        thumbnailUrl = playlist.thumbnails.firstOrNull(),
-                        onClick = { navController.navigate("local_playlist/${playlist.id}") },
-                        onLongClick = {
-                            menuState.show {
-                                com.mochyy.mochymusic.ui.menu.PlaylistMenu(
-                                    playlist = playlist,
-                                    coroutineScope = playlistScope,
-                                    onDismiss = menuState::dismiss,
-                                    navController = navController,
-                                )
-                            }
-                        },
-                    )
-                }
+            // Pinned launcher apps take the place of the former playlist shelf.
+            item(key = "pinned_apps") {
+                PinnedAppsSection(onAppLongPress = { selectedPinnedApp = it })
             }
 
             if (scan.scanning) {
@@ -277,6 +241,7 @@ fun LibraryHomeScreen(
                 }
             }
         }
+        PinnedAppActionsDialog(app = selectedPinnedApp, onDismiss = { selectedPinnedApp = null })
     }
 }
 

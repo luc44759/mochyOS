@@ -1073,7 +1073,7 @@
     <string name="crossmix_mixing_note">Karıştırılıyor…</string>
     <string name="transition_title">Geçiş</string>
     <string name="transition_music_heading">Müzik geçişleri</string>
-    <string name="transition_off">Kapalı (eğlenmekten nefret ediyorum)</string>
+    <string name="transition_off">Kapalı</string>
     <string name="transition_selected">Seçili</string>
     <string name="transition_auto">Otomatik Crossfade</string>
     <string name="transition_manual">Manuel Crossfade</string>

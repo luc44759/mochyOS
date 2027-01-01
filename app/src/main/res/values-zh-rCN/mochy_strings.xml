@@ -1112,7 +1112,7 @@
     <string name="crossmix_mixing_note">正在混音…</string>
     <string name="transition_title">过渡</string>
     <string name="transition_music_heading">音乐过渡</string>
-    <string name="transition_off">关闭（我可不喜欢找乐子）</string>
+    <string name="transition_off">关闭</string>
     <string name="transition_selected">已选择</string>
     <string name="transition_auto">自动淡入淡出</string>
     <string name="transition_manual">手动淡入淡出</string>

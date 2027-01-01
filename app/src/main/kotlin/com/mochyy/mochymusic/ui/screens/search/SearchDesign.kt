@@ -92,7 +92,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.BlurDirection
-import com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha
 import com.mochyy.mochymusic.ui.component.lookCover
 import com.mochyy.mochymusic.ui.component.rememberProgressiveBlur
 import com.mochyy.mochymusic.ui.component.GlassState
@@ -119,10 +118,10 @@ val SearchTitleBlockHeight = 62.dp
 val SearchTopClearance = 18.dp
 
 object SearchColors {
-    val Field: Color get() = LookTheme.cardFill(Color(0xFF141416))
-    val FieldFocused: Color get() = LookTheme.cardFill(Color(0xFF1E1E21))
-    val Tile: Color get() = LookTheme.cardFill(Color(0xFF121214))
-    val TileHigh: Color get() = LookTheme.cardFill(Color(0xFF1C1C1F))
+    val Field: Color get() = LookTheme.cardFill(Color(0xFF242428)).copy(alpha = 0.94f)
+    val FieldFocused: Color get() = LookTheme.cardFill(Color(0xFF303036)).copy(alpha = 0.97f)
+    val Tile: Color get() = LookTheme.cardFill(Color(0xFF202024)).copy(alpha = 0.92f)
+    val TileHigh: Color get() = LookTheme.cardFill(Color(0xFF2A2A30)).copy(alpha = 0.95f)
     val Divider: Color get() = LookTheme.line ?: Color(0xFF232326)
     val Primary: Color get() = LookTheme.ink ?: Color.White
     val Secondary: Color get() = LookTheme.muted ?: Color(0xFF9A9AA0)
@@ -268,34 +267,6 @@ fun SearchGlassTopBar(
                 )
             }
         }
-        // a flat bar only when there's glass under it, without blur the fade is all that keeps the title readable
-        val flatBar = blurActive && !rememberProgressiveBlur()
-        if (showGlass) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawWithCache {
-                        // build the scrim brush once per size/theme and modulate its alpha while scrolling
-                        val boost = if (blurActive) 1f else 1.12f
-                        val grad = Brush.verticalGradient(
-                            0f to pageColor.copy(alpha = (0.95f * boost).coerceAtMost(1f)),
-                            0.45f to pageColor.copy(alpha = (0.72f * boost).coerceAtMost(1f)),
-                            0.78f to pageColor.copy(alpha = (0.34f * boost).coerceAtMost(1f)),
-                            1f to Color.Transparent,
-                        )
-                        onDrawBehind {
-                            val p = progressProvider().coerceIn(0f, 1f)
-                            if (p <= 0.001f) return@onDrawBehind
-                            if (flatBar) {
-                                drawRect(pageColor.copy(alpha = p * FlatBarScrimAlpha))
-                            } else {
-                                drawRect(brush = grad, alpha = p)
-                            }
-                        }
-                    }
-            )
-        }
-
         Column(modifier = Modifier.padding(top = statusBar + SearchTopClearance)) {
             if (effectiveTitle != null) {
 

@@ -1113,7 +1113,7 @@ est irréversible.
     <string name="crossmix_mixing_note">Mixage…</string>
     <string name="transition_title">Transition</string>
     <string name="transition_music_heading">Transitions musicales</string>
-    <string name="transition_off">Désactivée (je déteste m\'amuser)</string>
+    <string name="transition_off">Désactivée</string>
     <string name="transition_selected">Sélectionnée</string>
     <string name="transition_auto">Fondu enchaîné auto</string>
     <string name="transition_manual">Fondu enchaîné manuel</string>

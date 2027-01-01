@@ -44,7 +44,6 @@ enum class DensityScale(val value: Float, val label: String) {
     }
 }
 
-val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
 val SlimNavBarKey = booleanPreferencesKey("slimNavBar")
 val GridItemsSizeKey = stringPreferencesKey("gridItemSize")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
@@ -291,13 +290,10 @@ val AutoLoadMoreKey = booleanPreferencesKey("autoLoadMore")
 val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhenRepeatAll")
 val InfiniteQueueKey = booleanPreferencesKey("infiniteQueue")
 
-val SetupCompletedKey = booleanPreferencesKey("setupCompleted")
 /** the terms of use version agreed to on the first page after the welcome */
-val AppTermsAcceptedKey = intPreferencesKey("appTermsAccepted")
 /** the essential pack picked while setting up (a pack id, or a module id from a plain zip); it rides along in backups so a restore knows it has one */
 val EssentialPackKey = stringPreferencesKey("essentialPack")
 /** true once the user has seen the essential modulepack prompt (either in onboarding or after updating from pre-byos) */
-val ModulePackPromptedKey = booleanPreferencesKey("modulePackPrompted")
 val UsernameKey = stringPreferencesKey("username")
 val ProfilePicUriKey = stringPreferencesKey("profilePicUri")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")
@@ -1495,14 +1491,7 @@ val HiddenLocalFoldersKey = stringPreferencesKey("hiddenLocalFolders")
 val LocalFolderViewKey = stringPreferencesKey("localFolderView")
 
 val LastKnownVersionNameKey = stringPreferencesKey("lastKnownVersionName")
-val LastDonateShownTimeKey = longPreferencesKey("lastDonateShownTime")
 
-// Donate auto-prompt (ui/screens/donate/DonatePrompt.kt)
-val DonatePlaytimeMsKey = longPreferencesKey("donatePlaytimeMs")
-val DonateFirstPromptShownKey = booleanPreferencesKey("donateFirstPromptShown")
-val DonatePromptWindowStartKey = longPreferencesKey("donatePromptWindowStart")
-val DonatePromptSlotsKey = stringPreferencesKey("donatePromptSlots")
-val DonateOpenPromptAtKey = longPreferencesKey("donateOpenPromptAt")
 
 // one-off lyrics cache clears (App.kt). raise LyricsCacheWipeGeneration to clear it again in a later release
 val LyricsCacheWipeKey = intPreferencesKey("lyricsCacheWipe")

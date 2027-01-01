@@ -173,14 +173,11 @@ import com.mochyy.mochymusic.ui.screens.recap.recapBarcodeCaption
 import com.mochyy.mochymusic.ui.screens.recap.recapBarcodePayload
 import com.mochyy.mochymusic.ui.screens.recap.recapDots
 import com.mochyy.mochymusic.ui.screens.recap.rememberRecapTime
-import com.mochyy.mochymusic.core.updater.DiscordUrl
 import com.mochyy.mochymusic.ui.screens.settings.devspace.DevAvatar
 import com.mochyy.mochymusic.ui.screens.settings.devspace.DevPeople
 import com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute
-import com.mochyy.mochymusic.ui.screens.settings.devspace.openDevUrl
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.IdCardAspect
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfileIdCard
-import com.mochyy.mochymusic.ui.screens.update.rememberUpdateState
 import com.mochyy.mochymusic.ui.screens.update.showAboutSheet
 import com.mochyy.mochymusic.ui.screens.update.showUpdateSheet
 import com.mochyy.mochymusic.ui.theme.CircleShape
@@ -251,7 +248,6 @@ fun ProfileScreen(navController: NavController) {
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val zoomOutState = LocalZoomOutOverlayState.current
-    val updateState by rememberUpdateState()
     val obscured = LocalAppContentObscured.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
     val statusBarTop = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
@@ -593,251 +589,13 @@ fun ProfileScreen(navController: NavController) {
                                     alpha = if (headerFullyCovered) 0f else 1f
                                 }
                             }
-                            .pointerInput(Unit) {
-                                // tilt follows the finger; nothing is consumed, so scrolling still works
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    downInHeader = true
-                                    var acc = Offset.Zero
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        if (stage == HeaderStage.Collapsed || stage == HeaderStage.Pulling) {
-                                            acc += change.positionChange()
-                                            tiltTarget = Offset(
-                                                (acc.x * 0.09f).coerceIn(-26f, 26f),
-                                                (-acc.y * 0.07f).coerceIn(-18f, 18f),
-                                            )
-                                        }
-                                    }
-                                    tiltTarget = Offset.Zero
-                                }
-                            }
-                            .pointerInput(stage) {
-                                if (stage != HeaderStage.Expanded && stage != HeaderStage.Invalid) return@pointerInput
-                                // expanded: a swipe up folds it away again
-                                var dy = 0f
-                                detectVerticalDragGestures(
-                                    onDragEnd = {
-                                        if (dy < -with(density) { 64.dp.toPx() }) collapse() else animateExpand(1f)
-                                        dy = 0f
-                                    },
-                                    onDragCancel = { animateExpand(1f) },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dy += amount
-                                    expand = (1f + dy.coerceAtMost(0f) / pullRange * 0.8f).coerceIn(0.4f, 1f)
-                                }
-                            }
                             .then(if (landscape) Modifier.clipEndRounded(cornerPx) else Modifier)
                             .drawBehind { drawRect(lerp(HeaderSurfaceDark, StoryDark, expand)) }
                             .giantText(giant, time, measurer, centerY = { windowHeight / 2f - rootOnScreen.y })
                             .recapDots(color = { lerp(HeaderSurfaceDots, StoryDots, expand) }),
                     ) {
-                        // the card: tilts with the finger, drifts a little on its own, flips to the barcode
-                        val showBack by remember { derivedStateOf { flip.value >= 0.5f } }
-                        val coatingGone by remember(scratch) { derivedStateOf { scratch.dissolve.value >= 1f } }
-                        val cardPressScaleState = animateFloatAsState(
-                            targetValue = if (cardPressed && stage == HeaderStage.Collapsed && !profileSheet.isOpen && !profile.isActive) 0.965f else 1f,
-                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
-                            label = "idCardPressScale",
-                        )
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (landscape) {
-                                        Modifier
-                                            .padding(start = with(density) { ((paneW - cardW) / 2f).toDp() })
-                                            .width(with(density) { cardW.toDp() })
-                                    } else {
-                                        Modifier
-                                            .align(Alignment.TopCenter)
-                                            .widthIn(max = 380.dp + HomeContentInset * 2)
-                                            .fillMaxWidth()
-                                            .padding(horizontal = HomeContentInset)
-                                    }
-                                )
-                                .aspectRatio(IdCardAspect)
-                                .offset { androidx.compose.ui.unit.IntOffset(0, lerpF(cardTopCollapsed, cardTopExpanded, expand).roundToInt()) }
-                                .onPlaced { profile.cardSlot = it }
-                                .onGloballyPositioned { coords ->
-                                    val p = coords.positionOnScreen()
-                                    cardOnScreenRef[0] = Rect(p, Size(coords.size.width.toFloat(), coords.size.height.toFloat()))
-                                }
-                                .graphicsLayer {
-                                    // under the profile page the card holds still so no frames are spent for nobody, and it eases back into leaning as the page closes over it again
-                                    val follow = profile.cardFollow.value
-                                    var leanX = profile.heldTiltX
-                                    var leanY = profile.heldTiltY
-                                    if (follow > 0f) {
-                                        val live = stage == HeaderStage.Collapsed || stage == HeaderStage.Pulling
-                                        val sway = if (live) 1f else 0f
-                                        val t = time.sway
-                                        // the phone's lean too; half as much on the back, so scratching stays steady
-                                        val lean = if (flip.value >= 0.5f) 0.5f else 1f
-                                        val liveY = flip.value * 180f + tiltY.value + deviceTilt.rotationY * lean + sway * sin(t * 0.9f) * 3f
-                                        val liveX = tiltX.value + deviceTilt.rotationX * lean + sway * cos(t * 0.7f) * 2f - (if (stage == HeaderStage.Pulling) expand * 14f else 0f)
-                                        leanX = lerpF(leanX, liveX, follow)
-                                        leanY = lerpF(leanY, liveY, follow)
-                                    }
-                                    rotationX = leanX
-                                    rotationY = leanY
-                                    val cover = if (landscape) 0f else (scrollState.value / collapsedH.coerceAtLeast(1f)).coerceIn(0f, 1f) * (1f - expand)
-                                    val depthScale = 1f - cover * 0.045f
-                                    val pressScale = cardPressScaleState.value
-                                    scaleX = pressScale * depthScale
-                                    scaleY = pressScale * depthScale
-                                    // the profile page's flying copies lean the same way when they take off or land
-                                    profile.cardTiltX = leanX
-                                    profile.cardTiltY = leanY
-                                    cameraDistance = 14f * this.density
-                                    // while the profile sheet is up its copy of the card is the one on screen
-                                    alpha = if (cardHidden || profileSheet.isOpen) 0f else (1f - cover * 0.45f)
-                                }
-                                .combinedClickable(
-                                    enabled = stage == HeaderStage.Collapsed,
-                                    interactionSource = cardPress,
-                                    indication = RemoteFocus,
-                                    // holding the card morphs it into the profile sheet, to switch or manage profiles
-                                    onLongClick = {
-                                        if (expand > 0f) return@combinedClickable
-                                        val slot = profile.cardSlot?.takeIf { it.isAttached } ?: return@combinedClickable
-                                        val from = Rect(slot.positionInRoot(), slot.size.toSize())
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        profileSheet.open(
-                                            popup = zoomOutState,
-                                            from = from,
-                                            look = CardLook(accountName, photo, cardNumber, cardJoinedText),
-                                            tiltX = profile.cardTiltX,
-                                            tiltY = profile.cardTiltY,
-                                            pressScale = cardPressScaleState.value,
-                                            anchors = profile.card,
-                                        )
-                                    },
-                                ) {
-                                    if (expand > 0f) return@combinedClickable
-                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    profile.open()
-                                },
-                        ) {
-                            if (!showBack) {
-                                ProfileIdCard(
-                                    username = accountName,
-                                    photo = photo,
-                                    cardNumber = cardNumber,
-                                    joinedText = cardJoinedText,
-                                    showIdCardOf = false,
-                                    anchors = profile.card,
-                                    partsAlpha = { if (profile.coversCard) 0f else 1f },
-                                    marqueeRunning = { !headerFullyCovered && !profile.holdsPage && !profileSheet.isOpen && !obscured.value },
-                                    showEditHint = false,
-                                    pressed = { cardPressed && stage == HeaderStage.Collapsed && !profileSheet.isOpen },
-                                )
-                            } else {
-                                val range = (recap as? RecapAvailability.Ready)?.stats?.range
-                                val payload = recapBarcodePayload(range)
-                                IdCardBack(
-                                    username = accountName,
-                                    payload = payload,
-                                    caption = recapBarcodeCaption(payload, cardNumber),
-                                    scratch = scratch.takeIf { !coatingGone && (stage == HeaderStage.Expanding || stage == HeaderStage.Expanded || stage == HeaderStage.Scanning) },
-                                    time = time,
-                                    scan = { scan.value },
-                                    verdict = { verdict },
-                                    onScratchProgress = { if (it >= 0.55f) onScratched() },
-                                    marqueeRunning = { !profile.holdsPage && !obscured.value },
-                                    modifier = Modifier.graphicsLayer { rotationY = 180f },
-                                )
-                            }
-                        }
-
-                        // pull hint, a chevron that turns into words now and then when a recap is waiting, and on its side there's nothing to pull so a tap turns the phone upright and opens the recap
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .offset { androidx.compose.ui.unit.IntOffset(0, (cardTopCollapsed + cardH + 14.dp.toPx()).roundToInt()) }
-                                .height(30.dp)
-                                .then(
-                                    if (landscape) {
-                                        Modifier.clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = RemoteFocus,
-                                            enabled = stage == HeaderStage.Collapsed,
-                                        ) { recapAsked = true }
-                                    } else Modifier
-                                )
-                                .graphicsLayer {
-                                    val cover = if (landscape) 0f else (scrollState.value / collapsedH.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                                    alpha = (1f - expand * 4f).coerceIn(0f, 1f) * (1f - cover * 3f).coerceIn(0f, 1f) * contentIn.value
-                                    translationY = ((sin(time.sway * 2.4f) + 1f) / 2f) * 4.dp.toPx()
-                                },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.expand_more),
-                                contentDescription = stringResource(R.string.profile_pull_down_cd),
-                                tint = Color.White.copy(alpha = 0.35f),
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .graphicsLayer {
-                                        val w = hintWords.value
-                                        alpha = 1f - w
-                                        scaleX = 1f - 0.3f * w
-                                        scaleY = 1f - 0.3f * w
-                                        renderEffect = BlurEffectCache.element(w * 14f)
-                                    },
-                            )
-                            if (recapWaiting) {
-                                Text(
-                                    text = if (landscape) stringResource(R.string.recap_tap_hint) else stringResource(R.string.profile_swipe_down_hint),
-                                    style = MonoSmall.copy(color = Color.White.copy(alpha = 0.6f)),
-                                    maxLines = 1,
-                                    modifier = Modifier.graphicsLayer {
-                                        val w = hintWords.value
-                                        alpha = w
-                                        scaleX = 0.85f + 0.15f * w
-                                        scaleY = 0.85f + 0.15f * w
-                                        renderEffect = BlurEffectCache.element((1f - w) * 14f)
-                                    },
-                                )
-                            }
-                        }
-
-                        // under the expanded card: "scratch!", or why the code didn't scan
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset { androidx.compose.ui.unit.IntOffset(0, (cardTopExpanded + cardH + 34.dp.toPx()).roundToInt()) }
-                                .padding(horizontal = 40.dp)
-                                .graphicsLayer {
-                                    alpha = ((expand - 0.75f) / 0.25f).coerceIn(0f, 1f)
-                                    translationY = (1f - expand) * 40.dp.toPx()
-                                },
-                        ) {
-                            val invalid = stage == HeaderStage.Invalid
-                            Text(
-                                text = if (invalid) stringResource(
-                                            R.string.profile_come_back_later,
-                                        ) else stringResource(R.string.profile_scratch_hint),
-                                style = PageTitle.copy(fontSize = 20.sp, textAlign = TextAlign.Center),
-                                modifier = Modifier.graphicsLayer { alpha = if (invalid) 1f else 1f - scratch.dissolve.value },
-                            )
-                            if (invalid) {
-                                Text(
-                                    text = (recap as? RecapAvailability.NotYet)?.comeBackText?.invoke(context).orEmpty(),
-                                    style = PageTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = Color.White.copy(alpha = 0.6f)),
-                                    modifier = Modifier.padding(top = 6.dp),
-                                )
-                                Text(
-                                    text = stringResource(R.string.profile_swipe_up_to_close),
-                                    style = MonoSmall.copy(color = Color.White.copy(alpha = 0.35f)),
-                                    modifier = Modifier.padding(top = 26.dp),
-                                )
-                            }
-                        }
-                    }
+                        // The former profile ID card and recap interaction have been removed.
+                        // Keep the branded header artwork, without a personal card.
 
                     },
                     content = {
@@ -874,14 +632,6 @@ fun ProfileScreen(navController: NavController) {
                             Spacer(Modifier.height(26.dp))
                         }
 
-                        val openDevSpace: (Int) -> Unit = remember(zoomOutState, navController) {
-                            { personIndex ->
-                                zoomOutState.dismissAll()
-                                navController.navigate("developer_space?person=$personIndex")
-                            }
-                        }
-                        val hasUpdate = updateState is com.mochyy.mochymusic.core.updater.UpdateState.Available
-
                         SectionHeading(stringResource(R.string.profile_section_what_to_do))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -902,54 +652,14 @@ fun ProfileScreen(navController: NavController) {
                         }
                         Spacer(Modifier.height(12.dp))
                         MascotBannerCard(
-                            mascotRes = R.drawable.mochy_box,
-                            title = stringResource(R.string.profile_module_store),
+                            mascotRes = R.drawable.grid_view,
+                            title = stringResource(R.string.profile_apps),
                             onClick = {
-                                navController.navigate("modules")
+                                navController.navigate("apps")
                             },
                         )
 
-                        val menuState = com.mochyy.mochymusic.ui.component.LocalMenuState.current
-                        val rewrapCard = com.mochyy.mochymusic.ui.component.rememberRewrapHero()
 
-                        Spacer(Modifier.height(26.dp))
-                        SectionHeading(stringResource(R.string.profile_section_mochy_stuff))
-                        if (rewrapCard != null) {
-                            com.mochyy.mochymusic.ui.component.RewrapPillBanner(
-                                card = rewrapCard,
-                                onClick = { menuState.showRewarpStory() },
-                            )
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        VersionCard(
-                            hasUpdate = hasUpdate,
-                            onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        DeveloperCard(onClick = { zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace) })
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            SupportTile(
-                                onClick = { zoomOutState.showSupportSheet() },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PlaygroundTile(
-                                onClick = { navController.navigate(DevPlaygroundRoute) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        MascotBannerCard(
-                            mascotRes = R.drawable.mochy_discord,
-                            eyebrow = stringResource(R.string.profile_join_bar_eyebrow),
-                            title = stringResource(R.string.profile_join_bar_title),
-                            contentDescription = stringResource(R.string.profile_discord_cd),
-                            onClick = { context.openDevUrl(DiscordUrl) },
-                        )
-                        Spacer(Modifier.height(180.dp))
                     }
                     },
                 )

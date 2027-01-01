@@ -34,7 +34,6 @@ import com.mochyy.mochymusic.constants.HapticFocusKey
 import com.mochyy.mochymusic.constants.HapticSensitivity
 import com.mochyy.mochymusic.constants.MusicHapticsEnabledKey
 import com.mochyy.mochymusic.constants.MusicHapticsSensitivityKey
-import com.mochyy.mochymusic.constants.SetupCompletedKey
 import com.mochyy.mochymusic.ui.component.LocalBottomSheetPageState
 import com.mochyy.mochymusic.ui.component.SettingsGroup
 import com.mochyy.mochymusic.ui.component.SettingsGroupStyle
@@ -314,23 +313,6 @@ fun ExperimentalSettingsScreen(navController: NavController) {
                             icon = painterResource(R.drawable.info),
                             iconShape = com.mochyy.mochymusic.ui.theme.CircleShape,
                             onClick = { navController.navigate("playback_diagnostics") }
-                        )
-                    )
-                    add(
-                        SettingsItem(
-                            title = { Text(stringResource(R.string.experimental_repeat_setup_title)) },
-                            highlightKey = "Repeat initial setup",
-                            icon = painterResource(R.drawable.restore),
-                            iconShape = com.mochyy.mochymusic.ui.theme.CircleShape,
-                            onClick = {
-                                coroutineScope.launch {
-                                    context.dataStore.updateData { prefs ->
-                                        prefs.toMutablePreferences().apply {
-                                            set(SetupCompletedKey, false)
-                                        }
-                                    }
-                                }
-                            }
                         )
                     )
                 }

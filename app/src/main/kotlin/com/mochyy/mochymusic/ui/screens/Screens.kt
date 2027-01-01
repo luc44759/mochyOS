@@ -43,12 +43,8 @@ sealed class Screens(
     )
 
     companion object {
-        val MainScreens = listOf(Home, Search, Library, Settings)
+        val MainScreens = listOf(Library, Settings)
     }
-}
-
-enum class NavigationTab {
-    HOME, SEARCH
 }
 
 enum class DarkMode {

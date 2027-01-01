@@ -151,7 +151,6 @@ import com.mochyy.mochymusic.constants.DarkModeKey
 import com.mochyy.mochymusic.ui.utils.defaultMotionEnter
 import com.mochyy.mochymusic.ui.utils.defaultMotionExit
 import com.mochyy.mochymusic.ui.theme.ForceDarkTheme
-import com.mochyy.mochymusic.constants.DefaultOpenTabKey
 import com.mochyy.mochymusic.constants.CropAlbumArtKey
 import com.mochyy.mochymusic.constants.GridItemsSizeKey
 import com.mochyy.mochymusic.constants.GridItemSize
@@ -196,7 +195,6 @@ import com.mochyy.mochymusic.ui.screens.search.requestSearchFocus
 import com.mochyy.mochymusic.ui.screens.search.searchRoute
 import com.mochyy.mochymusic.ui.screens.navigationBuilder
 import com.mochyy.mochymusic.ui.screens.DarkMode
-import com.mochyy.mochymusic.ui.screens.NavigationTab
 import com.mochyy.mochymusic.ui.theme.ColorSaver
 import com.mochyy.mochymusic.ui.theme.DefaultThemeColor
 import com.mochyy.mochymusic.ui.theme.MochyTheme
@@ -219,7 +217,6 @@ import com.mochyy.mochymusic.constants.WallpaperKey
 import com.mochyy.mochymusic.utils.reportException
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
-import com.mochyy.mochymusic.ui.screens.setup.SetupWizardContainer
 import kotlinx.coroutines.Dispatchers
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.delay
@@ -234,32 +231,6 @@ import javax.inject.Inject
 private const val BackgroundZoomOnExpand = true
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
-
-private const val SETUP_MARKER_FILE = "setup_wizard_completed"
-
-private fun hasOnboardedOnThisInstall(context: android.content.Context): Boolean {
-    if (runCatching { java.io.File(context.noBackupFilesDir, SETUP_MARKER_FILE).exists() }.getOrDefault(false)) {
-        return true
-    }
-
-    if (isUpgradedInstall(context)) {
-        markOnboardedOnThisInstall(context)
-        return true
-    }
-    return false
-}
-
-/** True when this package has been updated in place at least once, i.e. it is not a fresh install. */
-private fun isUpgradedInstall(context: android.content.Context): Boolean =
-    runCatching {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        info.lastUpdateTime > info.firstInstallTime
-    }.getOrDefault(false)
-
-// also called by the import once it has swapped the old library in, so onboarding doesn't show again
-internal fun markOnboardedOnThisInstall(context: android.content.Context) {
-    runCatching { java.io.File(context.noBackupFilesDir, SETUP_MARKER_FILE).createNewFile() }
-}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -387,7 +358,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (::navController.isInitialized) {
-            handleDeepLinkIntent(intent, navController)
+            if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+                navController.navigateToTab(Screens.Library.route)
+            } else {
+                handleDeepLinkIntent(intent, navController)
+            }
         } else {
             pendingIntent = intent
         }
@@ -556,6 +531,7 @@ class MainActivity : ComponentActivity() {
                     .background(lookPaper ?: if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
             ) {
                 com.mochyy.mochymusic.ui.component.WallpaperLayer()
+                com.mochyy.mochymusic.ui.screens.launcher.RequestStartupPermissions()
                 val glassState = remember { GlassState().also { rootGlassState = it } }
                 val hideAppChrome = remember { mutableStateOf(false) }
                 val detailAccentState = remember { com.mochyy.mochymusic.ui.theme.DetailAccentState() }
@@ -579,23 +555,12 @@ class MainActivity : ComponentActivity() {
                     if (!isTelevision()) com.mochyy.mochymusic.ui.utils.WindowTurning.setUnlocked(this@MainActivity, landscapeUnlocked)
                 }
 
-                val defaultOpenTab = remember {
-                    dataStore[DefaultOpenTabKey].toEnum<NavigationTab>(defaultValue = NavigationTab.HOME)
-                }
-                val tabOpenedFromShortcut = remember {
-                    when (intent?.action) {
-                        ACTION_SEARCH -> NavigationTab.SEARCH
-                        ACTION_LIBRARY -> NavigationTab.SEARCH
-                        else -> null
-                    }
-                }
-
                 // a look theme holds the splash's black until it has loaded and plays its own startup if it has one, so mochy's intro steps aside
                 val lookStartup = remember { introRequested && com.mochyy.mochymusic.ui.launch.LookStartup.armed(this@MainActivity) }
 
                 // the intro flies the splash mark into Home's logo, so it plays only when Home is first
                 val launchIntro = remember {
-                    val plays = introRequested && !lookStartup && (tabOpenedFromShortcut ?: defaultOpenTab) == NavigationTab.HOME
+                    val plays = false
                     introPlays = plays
                     if (introRequested && !plays) LaunchGate.skip()
                     // an anime icon's splash shows the icon itself, so the intro bounces out of it; every other launch starts from the bare mark
@@ -605,8 +570,8 @@ class MainActivity : ComponentActivity() {
 
                 val topLevelScreens = remember {
                     listOf(
-                        Screens.Home.route,
-                        "settings",
+                        Screens.Library.route,
+                        Screens.Settings.route,
                     )
                 }
 
@@ -761,16 +726,10 @@ class MainActivity : ComponentActivity() {
                 )
                 val swipeToSong by rememberPreference(SwipeToSongKey, false)
 
-                val setupCompleted by rememberPreference(com.mochyy.mochymusic.constants.SetupCompletedKey, false)
-                var forceShowSetup by remember { mutableStateOf(false) }
-                // seeded once per process since a restored backup can say setup is done on an install that never showed the wizard, kept as state so finishing the wizard dismisses it right away
-                var onboardedHere by remember { mutableStateOf(hasOnboardedOnThisInstall(context)) }
                 // with more than one profile, who's listening is asked before the intro plays
                 var choosingProfile by remember { mutableStateOf(com.mochyy.mochymusic.ui.screens.profiles.ProfileGate.needed(context)) }
                 val profileSheet = remember { com.mochyy.mochymusic.ui.screens.profiles.ProfileSheetController() }
                 val profileQuickPopup = remember { com.mochyy.mochymusic.ui.screens.profiles.ProfileQuickPopupController() }
-                // a restore from setup restarts mochy with setup already marked done, so setup comes back once for the tutorial and the card
-                var finishingSetup by remember { mutableStateOf(com.mochyy.mochymusic.viewmodels.OnboardingViewModel.isResumingAfterRestore(context)) }
                 val chromeScrollCollapse = remember { com.mochyy.mochymusic.ui.component.ChromeScrollCollapseState() }
                 val activeModuleBar = com.mochyy.mochymusic.modules.skin.ActiveSkin.bar
                 val collapseDensity = LocalDensity.current
@@ -786,6 +745,11 @@ class MainActivity : ComponentActivity() {
                     navController.currentBackStackEntryFlow.collect { entry ->
                         tabOwnership.update(navController.currentBackStack.value)
                         val route = entry.destination.route
+                        // Old saved navigation state may restore the removed Home or Search tab after an update.
+                        if (route == Screens.Home.route || route == Screens.Search.route) {
+                            navController.navigateToTab(Screens.Library.route)
+                            return@collect
+                        }
                         if (route?.startsWith("search/") == true) {
                             val searchQuery = entry.arguments?.getString("query").orEmpty()
                             onQueryChange(TextFieldValue(searchQuery, TextRange(searchQuery.length)))
@@ -831,36 +795,7 @@ class MainActivity : ComponentActivity() {
                     com.mochyy.mochymusic.ui.component.PopupSheetHost(
                         states = popupStates,
                     ) {
-                    com.mochyy.mochymusic.ui.screens.donate.DonatePromptScheduler(
-                        enabled = setupCompleted && onboardedHere && !forceShowSetup && !finishingSetup,
-                    )
-                        SetupWizardContainer(
-                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup,
-                            onSetupCompleted = { username, uri ->
-                                markOnboardedOnThisInstall(context)
-                                onboardedHere = true
-                                finishingSetup = false
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    val savedUriStr = uri?.let { com.mochyy.mochymusic.ui.screens.profile.ProfileStore.copyPhoto(context, it) }.orEmpty()
-
-                                    dataStore.updateData { prefs ->
-                                        prefs.toMutablePreferences().apply {
-                                            set(com.mochyy.mochymusic.constants.SetupCompletedKey, true)
-                                            set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
-                                            // finishing after a restore hands back the restored name, which a blank one must not wipe
-                                            if (username.isNotBlank()) {
-                                                set(com.mochyy.mochymusic.constants.UsernameKey, username)
-                                            }
-                                            if (savedUriStr.isNotEmpty()) {
-                                                set(com.mochyy.mochymusic.constants.ProfilePicUriKey, savedUriStr)
-                                            }
-                                        }
-                                    }
-                                }
-                                forceShowSetup = false
-                            }
-                        ) {
-                            Scaffold(
+                    Scaffold(
                             containerColor = if (wallpaperPath.isNotBlank()) Color.Transparent else baseBg,
                             snackbarHost = { SnackbarHost(snackbarHostState) },
                             topBar = {
@@ -871,7 +806,8 @@ class MainActivity : ComponentActivity() {
                                     val shouldShowTopBar = route in topLevelScreens &&
                                         route != "settings" &&
                                         route != Screens.Search.route &&
-                                        route != Screens.Home.route
+                                        route != Screens.Home.route &&
+                                        route != Screens.Library.route
                                     val currentTitleRes = when (route) {
                                         Screens.Home.route -> R.string.music
                                         Screens.Search.route -> R.string.search
@@ -968,47 +904,6 @@ class MainActivity : ComponentActivity() {
                                 if (!hideBottomChrome) {
 
                                     Box {
-
-                                        if (!hideAppChrome.value) {
-                                        // keep the detail-accent colour fade in its own scope and read it at draw time so transitions never recompose BottomSheetPlayer or the nav bar
-                                        com.mochyy.mochymusic.ui.utils.OwnScope {
-                                            val detailAccent = com.mochyy.mochymusic.ui.theme.LocalDetailAccentState.current
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .launchRise(order = 3)
-                                                    .fillMaxWidth()
-                                                    .height(bottomInset + navPadding + 40.dp)
-                                                    .drawWithCache {
-                                                        detailAccent.scrimHeightPx = size.height
-                                                        val mask = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                            colors = listOf(
-                                                                Color.Transparent,
-                                                                Color.White.copy(alpha = 0.5f),
-                                                                Color.White.copy(alpha = 0.9f),
-                                                                Color.White
-                                                            )
-                                                        )
-                                                        onDrawBehind {
-                                                            val baseTint = com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black
-                                                            drawRect(
-                                                                brush = mask,
-                                                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                                                    detailAccent.scrimColor(baseTint),
-                                                                    androidx.compose.ui.graphics.BlendMode.Modulate,
-                                                                ),
-                                                            )
-                                                        }
-                                                    }
-                                                    .graphicsLayer {
-                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
-                                                        alpha = (1f - progress / 0.6f).coerceIn(0f, 1f)
-                                                        translationY = navBarTotalHeight.toPx() * progress.coerceAtMost(0.6f)
-                                                    }
-                                            )
-                                        }
-
-                                        }
 
                                         if (!hideAppChrome.value) {
                                         // the bar slides away as the player opens, and freezes translation past 0.6 once alpha reaches 0 so invisible chrome stops moving and firing layout callbacks
@@ -1233,11 +1128,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     NavHost(
                                         navController = navController,
-                                        startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                            NavigationTab.HOME -> Screens.Home
-                                            NavigationTab.SEARCH -> Screens.Search
-                                            else -> Screens.Home
-                                        }.route,
+                                        startDestination = Screens.Library.route,
 
                                         // each page slides by the tab it belongs to not its own route, so an album open in the library moves like the library when you switch tabs
                                         enterTransition = {
@@ -1299,7 +1190,6 @@ class MainActivity : ComponentActivity() {
                                             activity = this@MainActivity,
                                             snackbarHostState = snackbarHostState
                                         )
-                                    }
                                     }
                                     }
                                     }
@@ -1527,6 +1417,12 @@ class MainActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             window.navigationBarColor = (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()
+        } else {
+            window.navigationBarColor = Color.Transparent.toArgb()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Let the MochyOS surface extend cleanly behind gesture navigation instead of Android adding its own dark contrast scrim.
+                window.isNavigationBarContrastEnforced = false
+            }
         }
     }
 }

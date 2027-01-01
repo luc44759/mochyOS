@@ -1133,7 +1133,7 @@
     <string name="crossmix_mixing_note">Миксуем…</string>
     <string name="transition_title">Переходы</string>
     <string name="transition_music_heading">Музыкальные переходы</string>
-    <string name="transition_off">Выкл. (я не люблю веселиться)</string>
+    <string name="transition_off">Выкл.</string>
     <string name="transition_selected">Выбран</string>
     <string name="transition_auto">Автокроссфейд</string>
     <string name="transition_manual">Ручной кроссфейд</string>

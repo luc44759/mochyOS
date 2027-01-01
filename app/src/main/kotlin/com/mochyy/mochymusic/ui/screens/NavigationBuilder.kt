@@ -529,6 +529,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.library.LocalFolderScreen(navController = navController)
     }
 
+    composable("apps") {
+        com.mochyy.mochymusic.ui.screens.launcher.AppsScreen()
+    }
+
     composable(Screens.Settings.route) {
         ProfileScreen(navController = navController)
     }
