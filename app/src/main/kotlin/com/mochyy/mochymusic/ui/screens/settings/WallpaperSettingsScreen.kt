@@ -29,6 +29,7 @@ fun WallpaperSettingsScreen(navController: NavController) {
     val (overlay, setOverlay) = rememberPreference(WallpaperOverlayAlphaKey, defaultValue = 0.45f)
     val (blur, setBlur) = rememberPreference(WallpaperBlurRadiusKey, defaultValue = 0f)
     val (showInPlayer, setShowInPlayer) = rememberPreference(ShowWallpaperInPlayerKey, defaultValue = false)
+    val (showInMenus, setShowInMenus) = rememberPreference(ShowWallpaperInMenusKey, defaultValue = false)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val saved = withContext(Dispatchers.IO) {
@@ -75,6 +76,27 @@ fun WallpaperSettingsScreen(navController: NavController) {
             Switch(
                 checked = showInPlayer,
                 onCheckedChange = setShowInPlayer,
+                enabled = wallpaper.isNotBlank(),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = wallpaper.isNotBlank()) { setShowInMenus(!showInMenus) }
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Show wallpaper in menus", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Use the wallpaper behind library, album, and playlist screens. Album cover headers and their color gradients are hidden while enabled.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = showInMenus,
+                onCheckedChange = setShowInMenus,
                 enabled = wallpaper.isNotBlank(),
             )
         }
