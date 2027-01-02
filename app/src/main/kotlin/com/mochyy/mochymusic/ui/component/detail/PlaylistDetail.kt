@@ -125,6 +125,8 @@ import com.mochyy.mochymusic.LocalDetailAccentColor
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.PlaylistStyle
 import com.mochyy.mochymusic.constants.PlaylistStyleKey
+import com.mochyy.mochymusic.constants.ShowWallpaperInMenusKey
+import com.mochyy.mochymusic.ui.component.WallpaperLayer
 import com.mochyy.mochymusic.db.entities.ArtistEntity
 import com.mochyy.mochymusic.ui.component.BlurDirection
 import com.mochyy.mochymusic.ui.component.BoneColor
@@ -328,11 +330,13 @@ fun PlaylistDetailScaffold(
     val handedCover = remember(sharedElementKey) { containerTransformCover(sharedElementKey) }
     val coverUrl = handedCover ?: coverUrl
     val playlistStyle by rememberEnumPreference(PlaylistStyleKey, defaultValue = PlaylistStyle.FLOW)
+    val showWallpaperInMenus = rememberPreference(ShowWallpaperInMenusKey, defaultValue = false).value
     val customDetailLayout = LookTheme.detailLayout != ThemeDetailLayout.Mochy
-    val effectiveShowCover = !customDetailLayout && showCover && (roundCapsule || playlistStyle == PlaylistStyle.FLOW)
-    val effectiveRoundCapsule = !customDetailLayout && (roundCapsule || (showCover && playlistStyle == PlaylistStyle.MINIMAL))
-    val classicBackdrop = !customDetailLayout && showCover && !roundCapsule && playlistStyle == PlaylistStyle.CLASSIC
-    val framedCover: (@Composable (Modifier) -> Unit)? = remember(cover, coverUrl) {
+    val effectiveShowCover = !showWallpaperInMenus && !customDetailLayout && showCover && (roundCapsule || playlistStyle == PlaylistStyle.FLOW)
+    val effectiveRoundCapsule = !showWallpaperInMenus && !customDetailLayout && (roundCapsule || (showCover && playlistStyle == PlaylistStyle.MINIMAL))
+    val classicBackdrop = !showWallpaperInMenus && !customDetailLayout && showCover && !roundCapsule && playlistStyle == PlaylistStyle.CLASSIC
+    val framedCover: (@Composable (Modifier) -> Unit)? = remember(cover, coverUrl, showWallpaperInMenus) {
+        if (showWallpaperInMenus) return@remember null
         when {
             cover != null -> cover
             !coverUrl.isNullOrEmpty() -> { mod ->
@@ -350,14 +354,14 @@ fun PlaylistDetailScaffold(
     val sampledThemeColor by rememberCoverThemeColor(if (cover != null) null else coverUrl)
     val themeColor = sampledThemeColor
     val background = animateColorAsState(
-        targetValue = themeColor ?: MaterialTheme.colorScheme.background,
+        targetValue = if (showWallpaperInMenus) Color.Transparent else themeColor ?: MaterialTheme.colorScheme.background,
         animationSpec = tween(600),
         label = "playlistTheme",
     )
 
     // the bottom nav scrim picks this up so the whole screen reads as one colour, a page that sinks to black hands it black
     val accent = LocalDetailAccentColor.current
-    SideEffect { accent.value = if (effectiveRoundCapsule) Color.Black else themeColor }
+    SideEffect { accent.value = if (showWallpaperInMenus) null else if (effectiveRoundCapsule) Color.Black else themeColor }
     DisposableEffect(Unit) { onDispose { accent.value = null } }
     val coverHeight = playlistCoverHeight()
     val classicHeaderHeight = playlistClassicHeaderHeight()
@@ -448,6 +452,7 @@ fun PlaylistDetailScaffold(
             )
             .then(modifier)
     ) {
+        if (showWallpaperInMenus) WallpaperLayer()
         // the frosted top bar samples the cover and the list together, it sits beside this box and never inside it so the capture can't contain the bar that draws it
         val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
         val sharedScope = com.mochyy.mochymusic.ui.component.LocalSharedTransitionScope.current
