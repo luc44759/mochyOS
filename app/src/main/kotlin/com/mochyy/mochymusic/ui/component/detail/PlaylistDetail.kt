@@ -401,22 +401,25 @@ fun PlaylistDetailScaffold(
 
     // on its side the cover stays at the left, and the title and the songs take the right
     if (com.mochyy.mochymusic.ui.utils.isLandscapeLayout()) {
-        PlaylistSideBySide(
-            sharedElementKey = sharedElementKey,
-            coverUrl = coverUrl,
-            cover = cover,
-            background = background,
-            lazyListState = lazyListState,
-            contentPadding = contentPadding,
-            onBackClick = onBackClick,
-            onBackLongClick = onBackLongClick,
-            onMoreClick = onMoreClick,
-            topBarOverride = topBarOverride,
-            modeBar = modeBar,
-            modifier = modifier,
-            overlay = overlay,
-            content = content,
-        )
+        Box(modifier = modifier.fillMaxSize()) {
+            if (showWallpaperInMenus) WallpaperLayer()
+            PlaylistSideBySide(
+                sharedElementKey = sharedElementKey,
+                coverUrl = coverUrl.takeUnless { showWallpaperInMenus },
+                cover = cover.takeUnless { showWallpaperInMenus },
+                background = background,
+                lazyListState = lazyListState,
+                contentPadding = contentPadding,
+                onBackClick = onBackClick,
+                onBackLongClick = onBackLongClick,
+                onMoreClick = onMoreClick,
+                topBarOverride = topBarOverride,
+                modeBar = modeBar,
+                modifier = Modifier.fillMaxSize(),
+                overlay = overlay,
+                content = content,
+            )
+        }
         return
     }
 
