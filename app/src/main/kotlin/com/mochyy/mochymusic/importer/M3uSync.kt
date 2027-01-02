@@ -59,12 +59,16 @@ object M3uSync {
                 val storedState = prefs.getString(file.id, null)
                     ?: prefs.all.values.asSequence()
                         .filterIsInstance<String>()
-                        .firstOrNull { value ->
+                        .mapNotNull { value ->
                             val candidateId = value.substringBefore('|')
-                            database.playlistEntityBlocking(candidateId)?.let { playlist ->
-                                playlist.isLocal && playlist.bookmarkedAt != null && playlist.name == file.name
-                            } == true
-                        }?.also { legacyState -> prefs.edit().putString(file.id, legacyState).apply() }
+                            val playlist = database.playlistEntityBlocking(candidateId)
+                            value.takeIf {
+                                playlist?.isLocal == true && playlist.bookmarkedAt != null && playlist.name == file.name
+                            }
+                        }
+                        .distinct()
+                        .singleOrNull()
+                        ?.also { legacyState -> prefs.edit().putString(file.id, legacyState).apply() }
                 val state = storedState?.split('|')
                 val oldId = state?.getOrNull(0)
                 val previousPlaylist = oldId?.let { database.playlistEntityBlocking(it) }
