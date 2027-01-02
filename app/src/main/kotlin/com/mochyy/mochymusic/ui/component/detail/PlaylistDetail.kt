@@ -512,8 +512,8 @@ fun PlaylistDetailScaffold(
             PlaylistTopBar(
                 glassState = glassState,
                 morph = { morph.value },
-                coverUrl = coverUrl,
-                cover = cover,
+                coverUrl = coverUrl.takeUnless { showWallpaperInMenus },
+                cover = cover.takeUnless { showWallpaperInMenus },
                 background = background,
                 onBackClick = onBackClick,
                 onBackLongClick = onBackLongClick,
