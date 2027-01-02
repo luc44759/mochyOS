@@ -472,22 +472,26 @@ fun PlaylistDetailScaffold(
                     },
                 )
         ) {
-            if (effectiveShowCover) {
-                PlaylistCoverBackdrop(
-                    coverUrl = coverUrl,
-                    cover = cover,
-                    coverHeight = coverHeight,
-                    scrollProgress = { maxOf(scrollProgress.value, searchSoftness.value) },
-                    background = background,
-                )
-            } else if (classicBackdrop) {
-                PlaylistClassicBackdrop(
-                    coverUrl = coverUrl,
-                    cover = cover,
-                    height = classicHeaderHeight,
-                    scrollProgress = { maxOf(scrollProgress.value, searchSoftness.value) },
-                    background = background,
-                )
+            // Wallpaper mode replaces the cover backdrop entirely. Its black top gradient and
+            // cover-to-page fade otherwise darken the wallpaper during the container transition.
+            if (!showWallpaperInMenus) {
+                if (effectiveShowCover) {
+                    PlaylistCoverBackdrop(
+                        coverUrl = coverUrl,
+                        cover = cover,
+                        coverHeight = coverHeight,
+                        scrollProgress = { maxOf(scrollProgress.value, searchSoftness.value) },
+                        background = background,
+                    )
+                } else if (classicBackdrop) {
+                    PlaylistClassicBackdrop(
+                        coverUrl = coverUrl,
+                        cover = cover,
+                        height = classicHeaderHeight,
+                        scrollProgress = { maxOf(scrollProgress.value, searchSoftness.value) },
+                        background = background,
+                    )
+                }
             }
 
             // provide the swipe long-hold view configuration once for the whole list so each row skips creating a new composition local map
