@@ -416,6 +416,7 @@ fun PlaylistDetailScaffold(
                 topBarOverride = topBarOverride,
                 modeBar = modeBar,
                 modifier = Modifier.fillMaxSize(),
+                wallpaperMode = showWallpaperInMenus,
                 overlay = overlay,
                 content = content,
             )
