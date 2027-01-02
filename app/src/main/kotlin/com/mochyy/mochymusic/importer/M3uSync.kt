@@ -54,7 +54,18 @@ object M3uSync {
                 val entries = parse(context, file)
                 // Keep playlist order, while preventing duplicate entries from repeated paths in an M3U.
                 val songIds = entries.mapNotNull { entry -> match(entry, byPath, byName) }.distinct()
-                val state = prefs.getString(file.id, null)?.split('|')
+                // MediaStore row IDs can change when a playlist is replaced during a device sync.
+                // A path-based key survives that replacement, so the existing app playlist is updated.
+                val storedState = prefs.getString(file.id, null)
+                    ?: prefs.all.values.asSequence()
+                        .filterIsInstance<String>()
+                        .firstOrNull { value ->
+                            val candidateId = value.substringBefore('|')
+                            database.playlistEntityBlocking(candidateId)?.let { playlist ->
+                                playlist.isLocal && playlist.bookmarkedAt != null && playlist.name == file.name
+                            } == true
+                        }?.also { legacyState -> prefs.edit().putString(file.id, legacyState).apply() }
+                val state = storedState?.split('|')
                 val oldId = state?.getOrNull(0)
                 val previousPlaylist = oldId?.let { database.playlistEntityBlocking(it) }
 
@@ -159,7 +170,8 @@ object M3uSync {
                         val rowId = cursor.getLong(0)
                         val uri = MediaStore.Files.getContentUri(volume, rowId)
                         val modified = cursor.getLong(2)
-                        val stableId = "$volume:$rowId"
+                        // Use the source path, not MediaStore row ID: sync tools may recreate the row.
+                        val stableId = "$volume:${folder}${name.lowercase()}"
                         result[stableId] = PlaylistFile(
                             id = stableId,
                             name = name.substringBeforeLast('.'),
