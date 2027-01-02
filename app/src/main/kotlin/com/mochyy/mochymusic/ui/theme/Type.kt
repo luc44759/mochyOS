@@ -75,7 +75,7 @@ internal fun subheadingTextStyle(base: TextStyle): RoleTextStyle = RoleTextStyle
 internal fun globalTextStyle(base: TextStyle): RoleTextStyle = RoleTextStyle(FontRole.GLOBAL, base)
 
 private val GlobalFontWeight = FontWeight.SemiBold
-private val GlobalLetterSpacing = (-0.05).em
+private val GlobalLetterSpacing = 0.sp
 
 /** the app's text styles in [font], kept for callers that pass a single family */
 fun appTypography(font: FontFamily): Typography {
