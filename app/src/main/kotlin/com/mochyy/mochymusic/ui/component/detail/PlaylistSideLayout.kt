@@ -69,6 +69,7 @@ internal fun PlaylistSideBySide(
     topBarOverride: (@Composable () -> Unit)?,
     modeBar: PlaylistModeBar?,
     modifier: Modifier,
+    wallpaperMode: Boolean = false,
     overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
@@ -98,7 +99,7 @@ internal fun PlaylistSideBySide(
                     .glassRoot(glassState, isActive = { modeBar != null }),
             ) {
                 Box(modifier = Modifier.width(coverWidth).fillMaxHeight()) {
-                    SideCover(coverUrl = coverUrl, cover = cover, background = background)
+                    SideCover(coverUrl = coverUrl, cover = cover, background = background, wallpaperMode = wallpaperMode)
                 }
                 LazyColumn(
                     state = lazyListState,
@@ -148,6 +149,7 @@ private fun SideCover(
     coverUrl: String?,
     cover: (@Composable (Modifier) -> Unit)?,
     background: State<Color>,
+    wallpaperMode: Boolean,
 ) {
     val context = LocalContext.current
     // the card already holds the 544px copy in memory, so that shows at once while the sharp one loads
@@ -167,34 +169,35 @@ private fun SideCover(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithCache {
-                    val bg = background.value
-                    val top = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.34f),
-                        1f to Color.Transparent,
-                        endY = size.height * 0.24f,
-                    )
-                    val foot = Brush.verticalGradient(
-                        0.4f to Color.Transparent,
-                        0.78f to bg.copy(alpha = 0.72f),
-                        1f to bg.copy(alpha = 0.94f),
-                    )
-                    // eased in and out, so the cover melts into the songs with no line where the fade starts
-                    val edge = Brush.horizontalGradient(
-                        0.55f to Color.Transparent,
-                        0.75f to bg.copy(alpha = 0.35f),
-                        0.9f to bg.copy(alpha = 0.82f),
-                        1f to bg,
-                    )
-                    onDrawBehind {
-                        drawRect(top)
-                        drawRect(foot)
-                        drawRect(edge)
-                    }
-                },
-        )
+        if (!wallpaperMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val bg = background.value
+                        val top = Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.34f),
+                            1f to Color.Transparent,
+                            endY = size.height * 0.24f,
+                        )
+                        val foot = Brush.verticalGradient(
+                            0.4f to Color.Transparent,
+                            0.78f to bg.copy(alpha = 0.72f),
+                            1f to bg.copy(alpha = 0.94f),
+                        )
+                        val edge = Brush.horizontalGradient(
+                            0.55f to Color.Transparent,
+                            0.75f to bg.copy(alpha = 0.35f),
+                            0.9f to bg.copy(alpha = 0.82f),
+                            1f to bg,
+                        )
+                        onDrawBehind {
+                            drawRect(top)
+                            drawRect(foot)
+                            drawRect(edge)
+                        }
+                    },
+            )
+        }
     }
 }
