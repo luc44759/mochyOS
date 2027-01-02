@@ -1522,3 +1522,5 @@ val WallpaperBlurRadiusKey = floatPreferencesKey("wallpaperBlurRadius")
 
 /** Whether the selected wallpaper is also used behind the expanded Now Playing screen. */
 val ShowWallpaperInPlayerKey = booleanPreferencesKey("showWallpaperInPlayer")
+/** Whether the selected wallpaper is used behind library and detail menus. */
+val ShowWallpaperInMenusKey = booleanPreferencesKey("showWallpaperInMenus")
